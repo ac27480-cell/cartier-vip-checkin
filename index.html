@@ -126,8 +126,12 @@
           <span>·</span>
           <span>Brillenlaboratorium Flensburg</span>
         </div>
-        <div class="text-xs font-semibold text-zinc-300">
-          Einlass &amp; Pinke Bänder · iPad Check-in
+        <div class="flex items-center gap-2.5 text-xs font-semibold text-zinc-300">
+          <span>Einlass &amp; Pinke Bänder · iPad Check-in</span>
+          <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/35 text-[11px] font-bold">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span>Verbinde...</span>
+          </span>
         </div>
       </div>
 
@@ -136,7 +140,7 @@
           VIP Gästeliste &amp; Kassen-Check-in
         </h1>
         <p class="text-xs sm:text-sm text-zinc-300 max-w-3xl mx-auto">
-          Direkter Check-in für eingeladene Gäste, bezahlte Plätze und Abendkasse · Lokale Speicherung im Browser
+          Direkter Check-in für eingeladene Gäste, bezahlte Plätze und Abendkasse · Echtzeit-Sync auf allen Geräten
         </p>
       </div>
 
@@ -583,1715 +587,1846 @@
     </div>
   </div>
 
-  <script>
-    (function () {
-      'use strict';
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
-      const STORAGE_KEY_V2 = 'cartier_vip_checkin_flensburg_v2';
-      const LEGACY_STORAGE_KEYS = [
-        'cartier_vip_checkin_flensburg_v1',
-        'cartier_vip_checkin_flensburg',
-        'cartier_flensburg_checkin_v1'
-      ];
+    const firebaseConfig = {
+      apiKey: "AIzaSyAYmCcIm3jJAoVq95uPGlkAFETE8H0W5I4",
+      authDomain: "cartier-vip-checkin.firebaseapp.com",
+      databaseURL: "https://cartier-vip-checkin-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "cartier-vip-checkin",
+      storageBucket: "cartier-vip-checkin.firebasestorage.app",
+      messagingSenderId: "698001996186",
+      appId: "1:698001996186:web:0fe4df55d8ea1c42e7e223",
+      measurementId: "G-VLDV6009L9"
+    };
 
-      const PAYMENT_METHODS = ['Bar', 'Karte / EC', 'Überweisung'];
+    const STORAGE_KEY_V2 = 'cartier_vip_checkin_flensburg_v2';
+    const LEGACY_STORAGE_KEYS = [
+      'cartier_vip_checkin_flensburg_v1',
+      'cartier_vip_checkin_flensburg',
+      'cartier_flensburg_checkin_v1'
+    ];
 
-      // Alle 28 Gäste fest im Startzustand hinterlegt
-      const INITIAL_GUESTS = [
-        {
-          id: 'guest-01-wischnewski-darius',
-          name: 'Darius Wischnewski',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-02-goose-krueger-katja',
-          name: 'Katja Goose-Krüger',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-03-wischnewski-lisbeth',
-          name: 'Lisbeth Wischnewski',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-04-betker-frank',
-          name: 'Frank Betker',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-05-harbsz-holger',
-          name: 'Holger Harbsz',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-06-prosliner-noah',
-          name: 'Noah Prosliner',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 1,
-          companionsPresent: 1,
-          plusOneName: '+ 1 Begleitung',
-          note: '2 Gäste · 78 € Liste'
-        },
-        {
-          id: 'guest-07-guenther-steffen',
-          name: 'Steffen Günther',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-08-kim-locke',
-          name: 'Kim "Locke"',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-09-maurice-locke',
-          name: 'Maurice "Locke"',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-10-marianna-risager-dk',
-          name: 'Marianna Risager DK',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-11-michael-boetger-dk',
-          name: 'Michael Bötger DK',
-          pricePerPerson: 39,
-          status: 'open',
-          paid: false,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: ''
-        },
-        {
-          id: 'guest-12-alexander-formela',
-          name: 'Alexander Formela',
-          pricePerPerson: 0,
-          status: 'invited',
-          paid: false,
-          invited: true,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Eingeladen (0 €)'
-        },
-        {
-          id: 'guest-13-silke-petersen',
-          name: 'Silke Petersen',
-          pricePerPerson: 0,
-          status: 'invited',
-          paid: false,
-          invited: true,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Eingeladen (0 €)'
-        },
-        {
-          id: 'guest-14-conny-meesenburg',
-          name: 'Conny Meesenburg',
-          pricePerPerson: 39,
-          customTotal: 117,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 3,
-          companionsPresent: 3,
-          plusOneName: '+ 3 Begleitungen',
-          note: 'Bezahlt · 117 € (4 Gäste)'
-        },
-        {
-          id: 'guest-15-hauke-friedrichsen',
-          name: 'Hauke Friedrichsen',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 1,
-          companionsPresent: 1,
-          plusOneName: '+ 1 Begleitung',
-          note: 'Bezahlt · 78 € (2 Gäste)'
-        },
-        {
-          id: 'guest-16-jan-schwaner',
-          name: 'Jan Schwaner',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Bezahlt · 39 €'
-        },
-        {
-          id: 'guest-17-nicole-schwaner',
-          name: 'Nicole Schwaner',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Bezahlt · 39 €'
-        },
-        {
-          id: 'guest-18-joachim-freitag',
-          name: 'Joachim Freitag',
-          pricePerPerson: 0,
-          status: 'invited',
-          paid: false,
-          invited: true,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Eingeladen (0 €)'
-        },
-        {
-          id: 'guest-19-susanne-buenger',
-          name: 'Susanne Bünger',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 1,
-          companionsPresent: 1,
-          plusOneName: '+ 1 Begleitung',
-          note: 'Bezahlt · 78 € (2 Gäste)'
-        },
-        {
-          id: 'guest-20-monika-tarmstroem',
-          name: 'Monika Tarmström',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Bezahlt · 39 €'
-        },
-        {
-          id: 'guest-21-maike-fischer',
-          name: 'Maike Fischer',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Bezahlt · 39 €'
-        },
-        {
-          id: 'guest-22-anke-fabian',
-          name: 'Anke Fabian',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Bezahlt · 39 €'
-        },
-        {
-          id: 'guest-23-doris-heldt',
-          name: 'Doris Heldt',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Bezahlt · 39 €'
-        },
-        {
-          id: 'guest-24-udo-ehlert',
-          name: 'Udo Ehlert',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Bezahlt · 39 €'
-        },
-        {
-          id: 'guest-25-hellen-ehlert',
-          name: 'Hellen Ehlert',
-          pricePerPerson: 39,
-          status: 'paid',
-          paid: true,
-          invited: false,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Bezahlt · 39 €'
-        },
-        {
-          id: 'guest-26-stivos-ritzau',
-          name: 'Stivos Ritzau',
-          pricePerPerson: 0,
-          status: 'invited',
-          paid: false,
-          invited: true,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Eingeladen (0 €)'
-        },
-        {
-          id: 'guest-27-silke-beckmann',
-          name: 'Silke Beckmann',
-          pricePerPerson: 0,
-          status: 'invited',
-          paid: false,
-          invited: true,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Eingeladen (0 €)'
-        },
-        {
-          id: 'guest-28-alice-formela',
-          name: 'Alice Formela',
-          pricePerPerson: 0,
-          status: 'invited',
-          paid: false,
-          invited: true,
-          paymentMethod: 'Überweisung',
-          checkedIn: false,
-          checkInTime: null,
-          companions: 0,
-          companionsPresent: 0,
-          plusOneName: '',
-          note: 'Eingeladen (0 €)'
-        }
-      ];
+    const PAYMENT_METHODS = ['Bar', 'Karte / EC', 'Überweisung'];
 
-      const state = {
-        guests: [],
-        staff: [],
-        filter: 'all',
-        letter: '',
-        search: '',
-        editingGuestId: null,
-        paymentModalGuestId: null,
-        pendingConfirmCallback: null
+    // Alle 28 Gäste fest im Startzustand hinterlegt
+    const INITIAL_GUESTS = [
+      {
+        id: 'guest-01-wischnewski-darius',
+        name: 'Darius Wischnewski',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-02-goose-krueger-katja',
+        name: 'Katja Goose-Krüger',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-03-wischnewski-lisbeth',
+        name: 'Lisbeth Wischnewski',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-04-betker-frank',
+        name: 'Frank Betker',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-05-harbsz-holger',
+        name: 'Holger Harbsz',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-06-prosliner-noah',
+        name: 'Noah Prosliner',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 1,
+        companionsPresent: 1,
+        plusOneName: '+ 1 Begleitung',
+        note: '2 Gäste · 78 € Liste'
+      },
+      {
+        id: 'guest-07-guenther-steffen',
+        name: 'Steffen Günther',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-08-kim-locke',
+        name: 'Kim "Locke"',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-09-maurice-locke',
+        name: 'Maurice "Locke"',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-10-marianna-risager-dk',
+        name: 'Marianna Risager DK',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-11-michael-boetger-dk',
+        name: 'Michael Bötger DK',
+        pricePerPerson: 39,
+        status: 'open',
+        paid: false,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: ''
+      },
+      {
+        id: 'guest-12-alexander-formela',
+        name: 'Alexander Formela',
+        pricePerPerson: 0,
+        status: 'invited',
+        paid: false,
+        invited: true,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Eingeladen (0 €)'
+      },
+      {
+        id: 'guest-13-silke-petersen',
+        name: 'Silke Petersen',
+        pricePerPerson: 0,
+        status: 'invited',
+        paid: false,
+        invited: true,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Eingeladen (0 €)'
+      },
+      {
+        id: 'guest-14-conny-meesenburg',
+        name: 'Conny Meesenburg',
+        pricePerPerson: 39,
+        customTotal: 117,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 3,
+        companionsPresent: 3,
+        plusOneName: '+ 3 Begleitungen',
+        note: 'Bezahlt · 117 € (4 Gäste)'
+      },
+      {
+        id: 'guest-15-hauke-friedrichsen',
+        name: 'Hauke Friedrichsen',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 1,
+        companionsPresent: 1,
+        plusOneName: '+ 1 Begleitung',
+        note: 'Bezahlt · 78 € (2 Gäste)'
+      },
+      {
+        id: 'guest-16-jan-schwaner',
+        name: 'Jan Schwaner',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Bezahlt · 39 €'
+      },
+      {
+        id: 'guest-17-nicole-schwaner',
+        name: 'Nicole Schwaner',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Bezahlt · 39 €'
+      },
+      {
+        id: 'guest-18-joachim-freitag',
+        name: 'Joachim Freitag',
+        pricePerPerson: 0,
+        status: 'invited',
+        paid: false,
+        invited: true,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Eingeladen (0 €)'
+      },
+      {
+        id: 'guest-19-susanne-buenger',
+        name: 'Susanne Bünger',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 1,
+        companionsPresent: 1,
+        plusOneName: '+ 1 Begleitung',
+        note: 'Bezahlt · 78 € (2 Gäste)'
+      },
+      {
+        id: 'guest-20-monika-tarmstroem',
+        name: 'Monika Tarmström',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Bezahlt · 39 €'
+      },
+      {
+        id: 'guest-21-maike-fischer',
+        name: 'Maike Fischer',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Bezahlt · 39 €'
+      },
+      {
+        id: 'guest-22-anke-fabian',
+        name: 'Anke Fabian',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Bezahlt · 39 €'
+      },
+      {
+        id: 'guest-23-doris-heldt',
+        name: 'Doris Heldt',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Bezahlt · 39 €'
+      },
+      {
+        id: 'guest-24-udo-ehlert',
+        name: 'Udo Ehlert',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Bezahlt · 39 €'
+      },
+      {
+        id: 'guest-25-hellen-ehlert',
+        name: 'Hellen Ehlert',
+        pricePerPerson: 39,
+        status: 'paid',
+        paid: true,
+        invited: false,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Bezahlt · 39 €'
+      },
+      {
+        id: 'guest-26-stivos-ritzau',
+        name: 'Stivos Ritzau',
+        pricePerPerson: 0,
+        status: 'invited',
+        paid: false,
+        invited: true,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Eingeladen (0 €)'
+      },
+      {
+        id: 'guest-27-silke-beckmann',
+        name: 'Silke Beckmann',
+        pricePerPerson: 0,
+        status: 'invited',
+        paid: false,
+        invited: true,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Eingeladen (0 €)'
+      },
+      {
+        id: 'guest-28-alice-formela',
+        name: 'Alice Formela',
+        pricePerPerson: 0,
+        status: 'invited',
+        paid: false,
+        invited: true,
+        paymentMethod: 'Überweisung',
+        checkedIn: false,
+        checkInTime: null,
+        companions: 0,
+        companionsPresent: 0,
+        plusOneName: '',
+        note: 'Eingeladen (0 €)'
+      }
+    ];
+
+    const state = {
+      guests: [],
+      staff: [],
+      filter: 'all',
+      letter: '',
+      search: '',
+      editingGuestId: null,
+      paymentModalGuestId: null,
+      pendingConfirmCallback: null
+    };
+
+    const el = {
+      syncStatusBadge: document.getElementById('syncStatusBadge'),
+      openAddGuestBtn: document.getElementById('openAddGuestBtn'),
+      openGuestListBtn: document.getElementById('openGuestListBtn'),
+      openClosingBtn: document.getElementById('openClosingBtn'),
+      openStaffBtn: document.getElementById('openStaffBtn'),
+      quickManageStaffBtn: document.getElementById('quickManageStaffBtn'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      openResetModalBtn: document.getElementById('openResetModalBtn'),
+      kpiPaidRevenue: document.getElementById('kpiPaidRevenue'),
+      kpiOpenRevenue: document.getElementById('kpiOpenRevenue'),
+      kpiBandsTotal: document.getElementById('kpiBandsTotal'),
+      kpiCheckedGuests: document.getElementById('kpiCheckedGuests'),
+      kpiPaymentSummary: document.getElementById('kpiPaymentSummary'),
+      kpiPaymentBreakdown: document.getElementById('kpiPaymentBreakdown'),
+      kpiInvitedCount: document.getElementById('kpiInvitedCount'),
+      kpiRosterBreakdown: document.getElementById('kpiRosterBreakdown'),
+      searchGuestInput: document.getElementById('searchGuestInput'),
+      clearFiltersBtn: document.getElementById('clearFiltersBtn'),
+      resetEmptyFilterBtn: document.getElementById('resetEmptyFilterBtn'),
+      alphabetBar: document.getElementById('alphabetBar'),
+      filterSummaryLabel: document.getElementById('filterSummaryLabel'),
+      shownGuestsCounter: document.getElementById('shownGuestsCounter'),
+      guestCardsContainer: document.getElementById('guestCardsContainer'),
+      emptyFilterState: document.getElementById('emptyFilterState'),
+      staffPreviewList: document.getElementById('staffPreviewList'),
+      toastBanner: document.getElementById('toastBanner'),
+      addGuestModal: document.getElementById('addGuestModal'),
+      addGuestForm: document.getElementById('addGuestForm'),
+      newGuestName: document.getElementById('newGuestName'),
+      newGuestStatus: document.getElementById('newGuestStatus'),
+      newGuestRate: document.getElementById('newGuestRate'),
+      newGuestPaymentMethod: document.getElementById('newGuestPaymentMethod'),
+      newGuestCompanions: document.getElementById('newGuestCompanions'),
+      newGuestPlusName: document.getElementById('newGuestPlusName'),
+      newGuestNote: document.getElementById('newGuestNote'),
+      editPlusNoteModal: document.getElementById('editPlusNoteModal'),
+      editPlusNoteTitle: document.getElementById('editPlusNoteTitle'),
+      editPlusNoteForm: document.getElementById('editPlusNoteForm'),
+      editGuestStatus: document.getElementById('editGuestStatus'),
+      editGuestRate: document.getElementById('editGuestRate'),
+      editGuestPaymentMethod: document.getElementById('editGuestPaymentMethod'),
+      editCompanionsCount: document.getElementById('editCompanionsCount'),
+      editCompanionsPresent: document.getElementById('editCompanionsPresent'),
+      editPlusOneName: document.getElementById('editPlusOneName'),
+      editGuestNote: document.getElementById('editGuestNote'),
+      paymentMethodModal: document.getElementById('paymentMethodModal'),
+      paymentMethodTitle: document.getElementById('paymentMethodTitle'),
+      paymentMethodGuestInfo: document.getElementById('paymentMethodGuestInfo'),
+      setGuestOpenBtn: document.getElementById('setGuestOpenBtn'),
+      fullGuestListModal: document.getElementById('fullGuestListModal'),
+      fullGuestListBody: document.getElementById('fullGuestListBody'),
+      closingModal: document.getElementById('closingModal'),
+      closingSummaryContent: document.getElementById('closingSummaryContent'),
+      staffModal: document.getElementById('staffModal'),
+      addStaffForm: document.getElementById('addStaffForm'),
+      staffNameInput: document.getElementById('staffNameInput'),
+      staffRoleInput: document.getElementById('staffRoleInput'),
+      staffModalList: document.getElementById('staffModalList'),
+      confirmActionModal: document.getElementById('confirmActionModal'),
+      confirmActionTitle: document.getElementById('confirmActionTitle'),
+      confirmActionMessage: document.getElementById('confirmActionMessage'),
+      confirmActionExecuteBtn: document.getElementById('confirmActionExecuteBtn')
+    };
+
+    let toastTimer = null;
+    let db = null;
+    let eventRef = null;
+    let isCloudReady = false;
+
+    function updateSyncStatus(mode, text) {
+      if (!el.syncStatusBadge) return;
+      if (mode === 'live') {
+        el.syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-400/35 text-[11px] font-bold';
+        el.syncStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${escapeHtml(text || 'Live-Sync aktiv')}</span>`;
+      } else if (mode === 'offline') {
+        el.syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-200 border border-rose-400/35 text-[11px] font-bold';
+        el.syncStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span><span>${escapeHtml(text || 'Offline · Puffer aktiv')}</span>`;
+      } else {
+        el.syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/35 text-[11px] font-bold';
+        el.syncStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>${escapeHtml(text || 'Verbinde...')}</span>`;
+      }
+    }
+
+    function notify(message) {
+      if (!el.toastBanner) return;
+      el.toastBanner.textContent = message;
+      el.toastBanner.classList.add('is-visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toastBanner.classList.remove('is-visible');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function highlightText(text, query) {
+      const safe = escapeHtml(text);
+      const trimmed = String(query || '').trim();
+      if (!trimmed) return safe;
+      const escapedQuery = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escapedQuery})`, 'gi');
+      return safe.replace(regex, '<mark class="bg-champagne/30 text-champagneLight rounded px-0.5">$1</mark>');
+    }
+
+    function formatEur(amount) {
+      const num = Number(amount) || 0;
+      return new Intl.NumberFormat('de-DE', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(num);
+    }
+
+    function formatCurrentTime() {
+      const now = new Date();
+      return now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function getCompanionsCount(guest) {
+      if (!guest) return 0;
+      if (typeof guest.companions === 'number' && Number.isFinite(guest.companions)) {
+        return Math.max(0, Math.floor(guest.companions));
+      }
+      return guest.plusOne ? 1 : 0;
+    }
+
+    function getCompanionsPresentCount(guest) {
+      if (!guest) return 0;
+      const totalComps = getCompanionsCount(guest);
+      if (typeof guest.companionsPresent === 'number' && Number.isFinite(guest.companionsPresent)) {
+        return Math.max(0, Math.min(totalComps, Math.floor(guest.companionsPresent)));
+      }
+      return totalComps;
+    }
+
+    function getHeadcount(guest) {
+      return 1 + getCompanionsCount(guest);
+    }
+
+    function isGuestInvited(guest) {
+      if (!guest) return false;
+      if (guest.status === 'invited' || guest.invited === true) return true;
+      if (typeof guest.note === 'string' && guest.note.toLowerCase().includes('eingeladen')) return true;
+      return false;
+    }
+
+    function getEntryTotal(guest) {
+      if (!guest) return 0;
+      if (isGuestInvited(guest)) return 0;
+      if (typeof guest.customTotal === 'number' && Number.isFinite(guest.customTotal)) {
+        return Math.max(0, guest.customTotal);
+      }
+      const rate = Number(guest.pricePerPerson) === 59 ? 59 : 39;
+      return rate * getHeadcount(guest);
+    }
+
+    function getBandsCount(guest) {
+      return 1 + getCompanionsPresentCount(guest);
+    }
+
+    function normalizeGuest(raw, idx) {
+      const hasInvitedNote = raw && typeof raw.note === 'string' && raw.note.toLowerCase().includes('eingeladen');
+      const invitedFlag = Boolean(
+        (raw && (raw.status === 'invited' || raw.invited === true)) || hasInvitedNote
+      );
+      const rate = invitedFlag
+        ? 0
+        : (Number(raw && raw.pricePerPerson) === 59 ? 59 : 39);
+      const customTotal = (!invitedFlag && raw && typeof raw.customTotal === 'number' && Number.isFinite(raw.customTotal))
+        ? Math.max(0, raw.customTotal)
+        : null;
+
+      let companions = 0;
+      if (raw && typeof raw.companions === 'number' && Number.isFinite(raw.companions)) {
+        companions = Math.max(0, Math.min(20, Math.floor(raw.companions)));
+      } else if (raw && raw.plusOne) {
+        companions = 1;
+      }
+
+      let companionsPresent = companions;
+      if (raw && typeof raw.companionsPresent === 'number' && Number.isFinite(raw.companionsPresent)) {
+        companionsPresent = Math.max(0, Math.min(companions, Math.floor(raw.companionsPresent)));
+      } else if (raw && raw.plusOnePresent === false) {
+        companionsPresent = 0;
+      }
+
+      const paidFlag = invitedFlag ? false : Boolean(raw && (raw.paid === true || raw.status === 'paid'));
+      const statusVal = invitedFlag ? 'invited' : (paidFlag ? 'paid' : 'open');
+
+      const rawMethod = raw && typeof raw.paymentMethod === 'string' ? raw.paymentMethod : '';
+      const defaultMethod = paidFlag ? 'Überweisung' : 'Bar';
+      const method = PAYMENT_METHODS.includes(rawMethod) ? rawMethod : defaultMethod;
+
+      return {
+        id: raw && raw.id ? String(raw.id) : `guest-${Date.now()}-${idx}`,
+        name: raw && raw.name ? String(raw.name).trim() : 'Unbekannter Gast',
+        pricePerPerson: rate,
+        customTotal,
+        status: statusVal,
+        paid: paidFlag,
+        invited: invitedFlag,
+        paymentMethod: method,
+        checkedIn: Boolean(raw && raw.checkedIn),
+        checkInTime: raw && raw.checkInTime ? String(raw.checkInTime) : null,
+        companions,
+        companionsPresent,
+        plusOne: companions > 0,
+        plusOneName: companions > 0 && raw && raw.plusOneName ? String(raw.plusOneName).trim() : '',
+        note: raw && raw.note ? String(raw.note).trim() : ''
       };
+    }
 
-      const el = {
-        openAddGuestBtn: document.getElementById('openAddGuestBtn'),
-        openGuestListBtn: document.getElementById('openGuestListBtn'),
-        openClosingBtn: document.getElementById('openClosingBtn'),
-        openStaffBtn: document.getElementById('openStaffBtn'),
-        quickManageStaffBtn: document.getElementById('quickManageStaffBtn'),
-        exportCsvBtn: document.getElementById('exportCsvBtn'),
-        openResetModalBtn: document.getElementById('openResetModalBtn'),
-        kpiPaidRevenue: document.getElementById('kpiPaidRevenue'),
-        kpiOpenRevenue: document.getElementById('kpiOpenRevenue'),
-        kpiBandsTotal: document.getElementById('kpiBandsTotal'),
-        kpiCheckedGuests: document.getElementById('kpiCheckedGuests'),
-        kpiPaymentSummary: document.getElementById('kpiPaymentSummary'),
-        kpiPaymentBreakdown: document.getElementById('kpiPaymentBreakdown'),
-        kpiInvitedCount: document.getElementById('kpiInvitedCount'),
-        kpiRosterBreakdown: document.getElementById('kpiRosterBreakdown'),
-        searchGuestInput: document.getElementById('searchGuestInput'),
-        clearFiltersBtn: document.getElementById('clearFiltersBtn'),
-        resetEmptyFilterBtn: document.getElementById('resetEmptyFilterBtn'),
-        alphabetBar: document.getElementById('alphabetBar'),
-        filterSummaryLabel: document.getElementById('filterSummaryLabel'),
-        shownGuestsCounter: document.getElementById('shownGuestsCounter'),
-        guestCardsContainer: document.getElementById('guestCardsContainer'),
-        emptyFilterState: document.getElementById('emptyFilterState'),
-        staffPreviewList: document.getElementById('staffPreviewList'),
-        toastBanner: document.getElementById('toastBanner'),
-        addGuestModal: document.getElementById('addGuestModal'),
-        addGuestForm: document.getElementById('addGuestForm'),
-        newGuestName: document.getElementById('newGuestName'),
-        newGuestStatus: document.getElementById('newGuestStatus'),
-        newGuestRate: document.getElementById('newGuestRate'),
-        newGuestPaymentMethod: document.getElementById('newGuestPaymentMethod'),
-        newGuestCompanions: document.getElementById('newGuestCompanions'),
-        newGuestPlusName: document.getElementById('newGuestPlusName'),
-        newGuestNote: document.getElementById('newGuestNote'),
-        editPlusNoteModal: document.getElementById('editPlusNoteModal'),
-        editPlusNoteTitle: document.getElementById('editPlusNoteTitle'),
-        editPlusNoteForm: document.getElementById('editPlusNoteForm'),
-        editGuestStatus: document.getElementById('editGuestStatus'),
-        editGuestRate: document.getElementById('editGuestRate'),
-        editGuestPaymentMethod: document.getElementById('editGuestPaymentMethod'),
-        editCompanionsCount: document.getElementById('editCompanionsCount'),
-        editCompanionsPresent: document.getElementById('editCompanionsPresent'),
-        editPlusOneName: document.getElementById('editPlusOneName'),
-        editGuestNote: document.getElementById('editGuestNote'),
-        paymentMethodModal: document.getElementById('paymentMethodModal'),
-        paymentMethodTitle: document.getElementById('paymentMethodTitle'),
-        paymentMethodGuestInfo: document.getElementById('paymentMethodGuestInfo'),
-        setGuestOpenBtn: document.getElementById('setGuestOpenBtn'),
-        fullGuestListModal: document.getElementById('fullGuestListModal'),
-        fullGuestListBody: document.getElementById('fullGuestListBody'),
-        closingModal: document.getElementById('closingModal'),
-        closingSummaryContent: document.getElementById('closingSummaryContent'),
-        staffModal: document.getElementById('staffModal'),
-        addStaffForm: document.getElementById('addStaffForm'),
-        staffNameInput: document.getElementById('staffNameInput'),
-        staffRoleInput: document.getElementById('staffRoleInput'),
-        staffModalList: document.getElementById('staffModalList'),
-        confirmActionModal: document.getElementById('confirmActionModal'),
-        confirmActionTitle: document.getElementById('confirmActionTitle'),
-        confirmActionMessage: document.getElementById('confirmActionMessage'),
-        confirmActionExecuteBtn: document.getElementById('confirmActionExecuteBtn')
-      };
-
-      let toastTimer = null;
-
-      function notify(message) {
-        if (!el.toastBanner) return;
-        el.toastBanner.textContent = message;
-        el.toastBanner.classList.add('is-visible');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          el.toastBanner.classList.remove('is-visible');
-        }, 2800);
-      }
-
-      function escapeHtml(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function highlightText(text, query) {
-        const safe = escapeHtml(text);
-        const trimmed = String(query || '').trim();
-        if (!trimmed) return safe;
-        const escapedQuery = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`(${escapedQuery})`, 'gi');
-        return safe.replace(regex, '<mark class="bg-champagne/30 text-champagneLight rounded px-0.5">$1</mark>');
-      }
-
-      function formatEur(amount) {
-        const num = Number(amount) || 0;
-        return new Intl.NumberFormat('de-DE', {
-          style: 'currency',
-          currency: 'EUR',
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        }).format(num);
-      }
-
-      function formatCurrentTime() {
-        const now = new Date();
-        return now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-      }
-
-      function getCompanionsCount(guest) {
-        if (!guest) return 0;
-        if (typeof guest.companions === 'number' && Number.isFinite(guest.companions)) {
-          return Math.max(0, Math.floor(guest.companions));
-        }
-        return guest.plusOne ? 1 : 0;
-      }
-
-      function getCompanionsPresentCount(guest) {
-        if (!guest) return 0;
-        const totalComps = getCompanionsCount(guest);
-        if (typeof guest.companionsPresent === 'number' && Number.isFinite(guest.companionsPresent)) {
-          return Math.max(0, Math.min(totalComps, Math.floor(guest.companionsPresent)));
-        }
-        return totalComps;
-      }
-
-      function getHeadcount(guest) {
-        return 1 + getCompanionsCount(guest);
-      }
-
-      function isGuestInvited(guest) {
-        if (!guest) return false;
-        if (guest.status === 'invited' || guest.invited === true) return true;
-        if (typeof guest.note === 'string' && guest.note.toLowerCase().includes('eingeladen')) return true;
-        return false;
-      }
-
-      function getEntryTotal(guest) {
-        if (!guest) return 0;
-        if (isGuestInvited(guest)) return 0;
-        if (typeof guest.customTotal === 'number' && Number.isFinite(guest.customTotal)) {
-          return Math.max(0, guest.customTotal);
-        }
-        const rate = Number(guest.pricePerPerson) === 59 ? 59 : 39;
-        return rate * getHeadcount(guest);
-      }
-
-      function getBandsCount(guest) {
-        return 1 + getCompanionsPresentCount(guest);
-      }
-
-      function normalizeGuest(raw, idx) {
-        const hasInvitedNote = raw && typeof raw.note === 'string' && raw.note.toLowerCase().includes('eingeladen');
-        const invitedFlag = Boolean(
-          (raw && (raw.status === 'invited' || raw.invited === true)) || hasInvitedNote
-        );
-        const rate = invitedFlag
-          ? 0
-          : (Number(raw && raw.pricePerPerson) === 59 ? 59 : 39);
-        const customTotal = (!invitedFlag && raw && typeof raw.customTotal === 'number' && Number.isFinite(raw.customTotal))
-          ? Math.max(0, raw.customTotal)
-          : null;
-
-        let companions = 0;
-        if (raw && typeof raw.companions === 'number' && Number.isFinite(raw.companions)) {
-          companions = Math.max(0, Math.min(20, Math.floor(raw.companions)));
-        } else if (raw && raw.plusOne) {
-          companions = 1;
-        }
-
-        let companionsPresent = companions;
-        if (raw && typeof raw.companionsPresent === 'number' && Number.isFinite(raw.companionsPresent)) {
-          companionsPresent = Math.max(0, Math.min(companions, Math.floor(raw.companionsPresent)));
-        } else if (raw && raw.plusOnePresent === false) {
-          companionsPresent = 0;
-        }
-
-        const paidFlag = invitedFlag ? false : Boolean(raw && (raw.paid === true || raw.status === 'paid'));
-        const statusVal = invitedFlag ? 'invited' : (paidFlag ? 'paid' : 'open');
-
-        const rawMethod = raw && typeof raw.paymentMethod === 'string' ? raw.paymentMethod : '';
-        const defaultMethod = paidFlag ? 'Überweisung' : 'Bar';
-        const method = PAYMENT_METHODS.includes(rawMethod) ? rawMethod : defaultMethod;
-
-        return {
-          id: raw && raw.id ? String(raw.id) : `guest-${Date.now()}-${idx}`,
-          name: raw && raw.name ? String(raw.name).trim() : 'Unbekannter Gast',
-          pricePerPerson: rate,
-          customTotal,
-          status: statusVal,
-          paid: paidFlag,
-          invited: invitedFlag,
-          paymentMethod: method,
-          checkedIn: Boolean(raw && raw.checkedIn),
-          checkInTime: raw && raw.checkInTime ? String(raw.checkInTime) : null,
-          companions,
-          companionsPresent,
-          plusOne: companions > 0,
-          plusOneName: companions > 0 && raw && raw.plusOneName ? String(raw.plusOneName).trim() : '',
-          note: raw && raw.note ? String(raw.note).trim() : ''
-        };
-      }
-
-      function normalizeStaff(list) {
-        if (!Array.isArray(list)) return [];
-        return list
-          .map((item, i) => {
-            if (typeof item === 'string') {
-              const trimmed = item.trim();
-              return trimmed ? { id: `staff-${i}-${trimmed}`, name: trimmed, role: '' } : null;
-            }
-            if (item && typeof item === 'object' && item.name) {
-              return {
-                id: item.id ? String(item.id) : `staff-${i}-${Date.now()}`,
-                name: String(item.name).trim(),
-                role: item.role ? String(item.role).trim() : ''
-              };
-            }
-            return null;
-          })
-          .filter(Boolean);
-      }
-
-      function readStorageKey(key) {
-        try {
-          const raw = localStorage.getItem(key);
-          if (!raw) return null;
-          return JSON.parse(raw);
-        } catch (err) {
+    function normalizeStaff(list) {
+      if (!Array.isArray(list)) return [];
+      return list
+        .map((item, i) => {
+          if (typeof item === 'string') {
+            const trimmed = item.trim();
+            return trimmed ? { id: `staff-${i}-${trimmed}`, name: trimmed, role: '' } : null;
+          }
+          if (item && typeof item === 'object' && item.name) {
+            return {
+              id: item.id ? String(item.id) : `staff-${i}-${Date.now()}`,
+              name: String(item.name).trim(),
+              role: item.role ? String(item.role).trim() : ''
+            };
+          }
           return null;
+        })
+        .filter(Boolean);
+    }
+
+    function readStorageKey(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function getLocalSnapshot() {
+      const baseGuests = INITIAL_GUESTS.map((g, i) => normalizeGuest(g, i));
+      const byId = new Map();
+      const byName = new Map();
+
+      baseGuests.forEach((g) => {
+        byId.set(g.id, g);
+        byName.set(g.name.toLowerCase(), g);
+      });
+
+      const parsedV2 = readStorageKey(STORAGE_KEY_V2);
+      let legacyData = null;
+
+      for (const legacyKey of LEGACY_STORAGE_KEYS) {
+        const candidate = readStorageKey(legacyKey);
+        if (candidate && (Array.isArray(candidate.guests) || Array.isArray(candidate.staff))) {
+          legacyData = candidate;
+          break;
         }
       }
 
-      function loadState() {
-        const baseGuests = INITIAL_GUESTS.map((g, i) => normalizeGuest(g, i));
-        const byId = new Map();
-        const byName = new Map();
+      const hasLocalEdits = Boolean(
+        (parsedV2 && Array.isArray(parsedV2.guests) && parsedV2.guests.length > 0) ||
+        (legacyData && Array.isArray(legacyData.guests) && legacyData.guests.length > 0)
+      );
 
-        baseGuests.forEach((g) => {
-          byId.set(g.id, g);
-          byName.set(g.name.toLowerCase(), g);
-        });
-
-        const parsedV2 = readStorageKey(STORAGE_KEY_V2);
-        let legacyData = null;
-
-        for (const legacyKey of LEGACY_STORAGE_KEYS) {
-          const candidate = readStorageKey(legacyKey);
-          if (candidate && (Array.isArray(candidate.guests) || Array.isArray(candidate.staff))) {
-            legacyData = candidate;
-            break;
-          }
-        }
-
-        const mergeGuestArray = (arr) => {
-          if (!Array.isArray(arr) || arr.length === 0) return;
-          arr.forEach((rawGuest, idx) => {
-            const norm = normalizeGuest(rawGuest, idx);
-            const nameKey = norm.name.toLowerCase();
-            if (byId.has(norm.id)) {
-              byId.set(norm.id, norm);
-              byName.set(nameKey, norm);
-            } else if (byName.has(nameKey)) {
-              const existing = byName.get(nameKey);
-              const merged = { ...norm, id: existing.id };
-              byId.set(existing.id, merged);
-              byName.set(nameKey, merged);
-            } else {
-              byId.set(norm.id, norm);
-              byName.set(nameKey, norm);
-            }
-          });
-        };
-
-        if (legacyData && Array.isArray(legacyData.guests) && legacyData.guests.length > 0) {
-          mergeGuestArray(legacyData.guests);
-        }
-        if (parsedV2 && Array.isArray(parsedV2.guests) && parsedV2.guests.length > 0) {
-          mergeGuestArray(parsedV2.guests);
-        }
-
-        state.guests = Array.from(byId.values());
-
-        const staffFromV2 = parsedV2 && Array.isArray(parsedV2.staff) ? normalizeStaff(parsedV2.staff) : [];
-        const staffFromLegacy = legacyData && Array.isArray(legacyData.staff) ? normalizeStaff(legacyData.staff) : [];
-        state.staff = staffFromV2.length > 0 ? staffFromV2 : staffFromLegacy;
-
-        saveState();
-      }
-
-      function saveState() {
-        try {
-          const payload = {
-            guests: state.guests,
-            staff: state.staff,
-            savedAt: new Date().toISOString()
-          };
-          localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(payload));
-        } catch (err) {
-          notify('Hinweis: Lokaler Speicher nicht verfügbar');
-        }
-      }
-
-      function computeTotals() {
-        let paidTotal = 0;
-        let openTotal = 0;
-        let paid39 = 0;
-        let paid59 = 0;
-        let cashTotal = 0;
-        let cardTotal = 0;
-        let transferTotal = 0;
-        let checkedEntries = 0;
-        let totalBands = 0;
-        let totalPersons = 0;
-        let invitedEntries = 0;
-        let invitedPersons = 0;
-        let paidEntries = 0;
-        let openEntries = 0;
-
-        state.guests.forEach((g) => {
-          const persons = getHeadcount(g);
-          const total = getEntryTotal(g);
-          const invited = isGuestInvited(g);
-
-          totalPersons += persons;
-
-          if (invited) {
-            invitedEntries += 1;
-            invitedPersons += persons;
-          } else if (g.paid) {
-            paidEntries += 1;
-            paidTotal += total;
-            if (g.pricePerPerson === 59) {
-              paid59 += total;
-            } else {
-              paid39 += total;
-            }
-
-            if (g.paymentMethod === 'Bar') {
-              cashTotal += total;
-            } else if (g.paymentMethod === 'Karte / EC') {
-              cardTotal += total;
-            } else {
-              transferTotal += total;
-            }
+      const mergeGuestArray = (arr) => {
+        if (!Array.isArray(arr) || arr.length === 0) return;
+        arr.forEach((rawGuest, idx) => {
+          const norm = normalizeGuest(rawGuest, idx);
+          const nameKey = norm.name.toLowerCase();
+          if (byId.has(norm.id)) {
+            byId.set(norm.id, norm);
+            byName.set(nameKey, norm);
+          } else if (byName.has(nameKey)) {
+            const existing = byName.get(nameKey);
+            const merged = { ...norm, id: existing.id };
+            byId.set(existing.id, merged);
+            byName.set(nameKey, merged);
           } else {
-            openEntries += 1;
-            openTotal += total;
+            byId.set(norm.id, norm);
+            byName.set(nameKey, norm);
           }
+        });
+      };
 
-          if (g.checkedIn) {
-            checkedEntries += 1;
-            totalBands += getBandsCount(g);
+      if (legacyData && Array.isArray(legacyData.guests) && legacyData.guests.length > 0) {
+        mergeGuestArray(legacyData.guests);
+      }
+      if (parsedV2 && Array.isArray(parsedV2.guests) && parsedV2.guests.length > 0) {
+        mergeGuestArray(parsedV2.guests);
+      }
+
+      const staffFromV2 = parsedV2 && Array.isArray(parsedV2.staff) ? normalizeStaff(parsedV2.staff) : [];
+      const staffFromLegacy = legacyData && Array.isArray(legacyData.staff) ? normalizeStaff(legacyData.staff) : [];
+      const mergedStaff = staffFromV2.length > 0 ? staffFromV2 : staffFromLegacy;
+
+      return {
+        guests: Array.from(byId.values()),
+        staff: mergedStaff,
+        hasLocalEdits
+      };
+    }
+
+    function saveLocalBackup() {
+      try {
+        const payload = {
+          guests: state.guests,
+          staff: state.staff,
+          savedAt: new Date().toISOString()
+        };
+        localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(payload));
+      } catch (err) {
+        // Ignorieren falls lokaler Speicher gesperrt
+      }
+    }
+
+    function pushStateToCloud(showErrorToast = true) {
+      saveLocalBackup();
+      if (!eventRef) return;
+
+      const payload = {
+        guests: state.guests,
+        staff: state.staff,
+        updatedAt: new Date().toISOString()
+      };
+
+      set(eventRef, payload)
+        .then(() => {
+          updateSyncStatus('live', 'Live-Sync aktiv');
+        })
+        .catch(() => {
+          updateSyncStatus('offline', 'Sync-Warteschlange');
+          if (showErrorToast) {
+            notify('Hinweis: Änderung lokal gespeichert, Cloud-Sync folgt sobald Netz da ist');
+          }
+        });
+    }
+
+    function applyCloudPayload(cloudData) {
+      if (cloudData && Array.isArray(cloudData.guests) && cloudData.guests.length > 0) {
+        state.guests = cloudData.guests.map((g, i) => normalizeGuest(g, i));
+        state.staff = Array.isArray(cloudData.staff) ? normalizeStaff(cloudData.staff) : [];
+        saveLocalBackup();
+      } else {
+        // Cloud ist noch leer: vorhandenen lokalen iPad-Stand (oder Startliste) einmalig hochladen
+        const snapshot = getLocalSnapshot();
+        state.guests = snapshot.guests;
+        state.staff = snapshot.staff;
+        pushStateToCloud(false);
+        if (snapshot.hasLocalEdits) {
+          notify('Deine gespeicherte Liste wurde automatisch in die Cloud übernommen');
+        }
+      }
+
+      renderUiOnly();
+      if (el.fullGuestListModal && el.fullGuestListModal.classList.contains('is-open')) {
+        renderFullGuestListModal();
+      }
+      if (el.closingModal && el.closingModal.classList.contains('is-open')) {
+        renderClosingModal();
+      }
+      if (el.staffModal && el.staffModal.classList.contains('is-open')) {
+        renderStaffModal();
+      }
+    }
+
+    function initFirebaseSync() {
+      const localSnapshot = getLocalSnapshot();
+      state.guests = localSnapshot.guests;
+      state.staff = localSnapshot.staff;
+      renderUiOnly();
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        eventRef = ref(db, 'events/cartier-flensburg-2026-12-03');
+        const connectedRef = ref(db, '.info/connected');
+
+        onValue(connectedRef, (snap) => {
+          if (snap.val() === true) {
+            updateSyncStatus('live', 'Live-Sync aktiv');
+          } else if (isCloudReady) {
+            updateSyncStatus('offline', 'Offline · Puffer aktiv');
           }
         });
 
-        return {
-          paidTotal,
-          openTotal,
-          paid39,
-          paid59,
-          cashTotal,
-          cardTotal,
-          transferTotal,
-          checkedEntries,
-          totalBands,
-          totalPersons,
-          invitedEntries,
-          invitedPersons,
-          paidEntries,
-          openEntries
-        };
-      }
-
-      function renderKpis() {
-        const t = computeTotals();
-        el.kpiPaidRevenue.textContent = formatEur(t.paidTotal);
-        el.kpiOpenRevenue.textContent = `Offen: ${formatEur(t.openTotal)} (${t.openEntries} Einträge)`;
-
-        el.kpiBandsTotal.textContent = `${t.totalBands} ${t.totalBands === 1 ? 'Band' : 'Bänder'}`;
-        el.kpiCheckedGuests.textContent = `${t.checkedEntries} ${t.checkedEntries === 1 ? 'Eintrag' : 'Einträge'} eingecheckt`;
-
-        el.kpiPaymentSummary.textContent = `Bar ${formatEur(t.cashTotal)} · Karte ${formatEur(t.cardTotal)}`;
-        el.kpiPaymentBreakdown.textContent = `Überweisung: ${formatEur(t.transferTotal)} (${t.paidEntries} bezahlt)`;
-
-        el.kpiInvitedCount.textContent = `${t.invitedEntries} Eingeladen`;
-        el.kpiRosterBreakdown.textContent = `${state.guests.length} Einträge · ${t.totalPersons} Personen (${t.invitedPersons} eingeladen)`;
-      }
-
-      function renderAlphabetBar() {
-        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-        const activeLetters = new Set(
-          state.guests
-            .map((g) => (g.name.trim()[0] || '').toUpperCase())
-            .filter(Boolean)
+        onValue(
+          eventRef,
+          (snapshot) => {
+            isCloudReady = true;
+            updateSyncStatus('live', 'Live-Sync aktiv');
+            applyCloudPayload(snapshot.val());
+          },
+          () => {
+            updateSyncStatus('offline', 'Lokaler Modus');
+            notify('Cloud-Verbindung eingeschränkt – arbeite lokal weiter');
+          }
         );
-
-        const allBtn = `<button
-          type="button"
-          data-letter=""
-          class="min-h-[38px] px-2.5 py-1 rounded-xl text-xs font-bold border transition ${
-            state.letter === ''
-              ? 'bg-champagne text-obsidian border-champagne'
-              : 'bg-obsidian text-zinc-300 border-white/10 hover:border-champagne/40'
-          }"
-        >A–Z</button>`;
-
-        const letterBtns = letters.map((ch) => {
-          const isSelected = state.letter === ch;
-          const hasGuests = activeLetters.has(ch);
-          return `<button
-            type="button"
-            data-letter="${ch}"
-            class="min-h-[38px] min-w-[36px] px-2 py-1 rounded-xl text-xs font-bold border transition ${
-              isSelected
-                ? 'bg-champagne text-obsidian border-champagne'
-                : (hasGuests
-                    ? 'bg-obsidian text-zinc-200 border-white/10 hover:border-champagne/40'
-                    : 'bg-obsidian/50 text-zinc-600 border-white/5')
-            }"
-          >${ch}</button>`;
-        }).join('');
-
-        el.alphabetBar.innerHTML = allBtn + letterBtns;
+      } catch (err) {
+        updateSyncStatus('offline', 'Lokaler Modus');
       }
+    }
 
-      function updateFilterChips() {
-        const counts = {
-          all: state.guests.length,
-          open: state.guests.filter((g) => !isGuestInvited(g) && !g.paid).length,
-          paid: state.guests.filter((g) => !isGuestInvited(g) && g.paid).length,
-          invited: state.guests.filter((g) => isGuestInvited(g)).length
-        };
+    function computeTotals() {
+      let paidTotal = 0;
+      let openTotal = 0;
+      let paid39 = 0;
+      let paid59 = 0;
+      let cashTotal = 0;
+      let cardTotal = 0;
+      let transferTotal = 0;
+      let checkedEntries = 0;
+      let totalBands = 0;
+      let totalPersons = 0;
+      let invitedEntries = 0;
+      let invitedPersons = 0;
+      let paidEntries = 0;
+      let openEntries = 0;
 
-        document.querySelectorAll('[data-filter-count]').forEach((badge) => {
-          const key = badge.dataset.filterCount;
-          if (Object.prototype.hasOwnProperty.call(counts, key)) {
-            badge.textContent = `(${counts[key]})`;
+      state.guests.forEach((g) => {
+        const persons = getHeadcount(g);
+        const total = getEntryTotal(g);
+        const invited = isGuestInvited(g);
+
+        totalPersons += persons;
+
+        if (invited) {
+          invitedEntries += 1;
+          invitedPersons += persons;
+        } else if (g.paid) {
+          paidEntries += 1;
+          paidTotal += total;
+          if (g.pricePerPerson === 59) {
+            paid59 += total;
+          } else {
+            paid39 += total;
           }
-        });
 
-        document.querySelectorAll('.filter-chip').forEach((btn) => {
-          const active = btn.dataset.filter === state.filter;
-          btn.className = active
-            ? 'filter-chip min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold border transition bg-gradient-to-r from-champagne to-champagneLight text-obsidian border-champagne'
-            : 'filter-chip min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold border transition bg-obsidian text-zinc-300 border-white/10 hover:border-champagne/40 hover:text-white';
-        });
-
-        const parts = [];
-        if (state.letter) parts.push(`Buchstabe „${state.letter}“`);
-        if (state.search.trim()) parts.push(`Suche „${state.search.trim()}“`);
-        if (state.filter !== 'all') {
-          const names = { open: 'Offen', paid: 'Bezahlt', invited: 'Eingeladen' };
-          parts.push(`Rubrik: ${names[state.filter] || state.filter}`);
-        }
-        el.filterSummaryLabel.textContent = parts.length > 0 ? parts.join(' · ') : 'Alle Einträge';
-      }
-
-      function getFilteredGuests() {
-        const q = state.search.trim().toLowerCase();
-        const selectedLetter = state.letter.toUpperCase();
-
-        return state.guests
-          .filter((g) => {
-            const firstChar = (g.name.trim()[0] || '').toUpperCase();
-            if (selectedLetter && firstChar !== selectedLetter) return false;
-
-            if (q) {
-              const matchName = g.name.toLowerCase().includes(q);
-              const matchPlus = (g.plusOneName || '').toLowerCase().includes(q);
-              const matchNote = (g.note || '').toLowerCase().includes(q);
-              if (!matchName && !matchPlus && !matchNote) return false;
-            }
-
-            const invited = isGuestInvited(g);
-            if (state.filter === 'invited' && !invited) return false;
-            if (state.filter === 'paid' && (invited || !g.paid)) return false;
-            if (state.filter === 'open' && (invited || g.paid)) return false;
-
-            return true;
-          })
-          .sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
-      }
-
-      function renderGuestCards() {
-        updateFilterChips();
-        renderAlphabetBar();
-
-        const filtered = getFilteredGuests();
-        const personsCount = filtered.reduce((acc, g) => acc + getHeadcount(g), 0);
-        el.shownGuestsCounter.textContent = `${filtered.length} ${filtered.length === 1 ? 'Eintrag' : 'Einträge'} · ${personsCount} ${personsCount === 1 ? 'Person' : 'Personen'}`;
-
-        if (filtered.length === 0) {
-          el.guestCardsContainer.innerHTML = '';
-          el.emptyFilterState.classList.remove('hidden');
-          return;
+          if (g.paymentMethod === 'Bar') {
+            cashTotal += total;
+          } else if (g.paymentMethod === 'Karte / EC') {
+            cardTotal += total;
+          } else {
+            transferTotal += total;
+          }
+        } else {
+          openEntries += 1;
+          openTotal += total;
         }
 
-        el.emptyFilterState.classList.add('hidden');
-        const query = state.search.trim();
+        if (g.checkedIn) {
+          checkedEntries += 1;
+          totalBands += getBandsCount(g);
+        }
+      });
 
-        el.guestCardsContainer.innerHTML = filtered.map((g) => {
+      return {
+        paidTotal,
+        openTotal,
+        paid39,
+        paid59,
+        cashTotal,
+        cardTotal,
+        transferTotal,
+        checkedEntries,
+        totalBands,
+        totalPersons,
+        invitedEntries,
+        invitedPersons,
+        paidEntries,
+        openEntries
+      };
+    }
+
+    function renderKpis() {
+      const t = computeTotals();
+      el.kpiPaidRevenue.textContent = formatEur(t.paidTotal);
+      el.kpiOpenRevenue.textContent = `Offen: ${formatEur(t.openTotal)} (${t.openEntries} Einträge)`;
+
+      el.kpiBandsTotal.textContent = `${t.totalBands} ${t.totalBands === 1 ? 'Band' : 'Bänder'}`;
+      el.kpiCheckedGuests.textContent = `${t.checkedEntries} ${t.checkedEntries === 1 ? 'Eintrag' : 'Einträge'} eingecheckt`;
+
+      el.kpiPaymentSummary.textContent = `Bar ${formatEur(t.cashTotal)} · Karte ${formatEur(t.cardTotal)}`;
+      el.kpiPaymentBreakdown.textContent = `Überweisung: ${formatEur(t.transferTotal)} (${t.paidEntries} bezahlt)`;
+
+      el.kpiInvitedCount.textContent = `${t.invitedEntries} Eingeladen`;
+      el.kpiRosterBreakdown.textContent = `${state.guests.length} Einträge · ${t.totalPersons} Personen (${t.invitedPersons} eingeladen)`;
+    }
+
+    function renderAlphabetBar() {
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      const activeLetters = new Set(
+        state.guests
+          .map((g) => (g.name.trim()[0] || '').toUpperCase())
+          .filter(Boolean)
+      );
+
+      const allBtn = `<button
+        type="button"
+        data-letter=""
+        class="min-h-[38px] px-2.5 py-1 rounded-xl text-xs font-bold border transition ${
+          state.letter === ''
+            ? 'bg-champagne text-obsidian border-champagne'
+            : 'bg-obsidian text-zinc-300 border-white/10 hover:border-champagne/40'
+        }"
+      >A–Z</button>`;
+
+      const letterBtns = letters.map((ch) => {
+        const isSelected = state.letter === ch;
+        const hasGuests = activeLetters.has(ch);
+        return `<button
+          type="button"
+          data-letter="${ch}"
+          class="min-h-[38px] min-w-[36px] px-2 py-1 rounded-xl text-xs font-bold border transition ${
+            isSelected
+              ? 'bg-champagne text-obsidian border-champagne'
+              : (hasGuests
+                  ? 'bg-obsidian text-zinc-200 border-white/10 hover:border-champagne/40'
+                  : 'bg-obsidian/50 text-zinc-600 border-white/5')
+          }"
+        >${ch}</button>`;
+      }).join('');
+
+      el.alphabetBar.innerHTML = allBtn + letterBtns;
+    }
+
+    function updateFilterChips() {
+      const counts = {
+        all: state.guests.length,
+        open: state.guests.filter((g) => !isGuestInvited(g) && !g.paid).length,
+        paid: state.guests.filter((g) => !isGuestInvited(g) && g.paid).length,
+        invited: state.guests.filter((g) => isGuestInvited(g)).length
+      };
+
+      document.querySelectorAll('[data-filter-count]').forEach((badge) => {
+        const key = badge.dataset.filterCount;
+        if (Object.prototype.hasOwnProperty.call(counts, key)) {
+          badge.textContent = `(${counts[key]})`;
+        }
+      });
+
+      document.querySelectorAll('.filter-chip').forEach((btn) => {
+        const active = btn.dataset.filter === state.filter;
+        btn.className = active
+          ? 'filter-chip min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold border transition bg-gradient-to-r from-champagne to-champagneLight text-obsidian border-champagne'
+          : 'filter-chip min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold border transition bg-obsidian text-zinc-300 border-white/10 hover:border-champagne/40 hover:text-white';
+      });
+
+      const parts = [];
+      if (state.letter) parts.push(`Buchstabe „${state.letter}“`);
+      if (state.search.trim()) parts.push(`Suche „${state.search.trim()}“`);
+      if (state.filter !== 'all') {
+        const names = { open: 'Offen', paid: 'Bezahlt', invited: 'Eingeladen' };
+        parts.push(`Rubrik: ${names[state.filter] || state.filter}`);
+      }
+      el.filterSummaryLabel.textContent = parts.length > 0 ? parts.join(' · ') : 'Alle Einträge';
+    }
+
+    function getFilteredGuests() {
+      const q = state.search.trim().toLowerCase();
+      const selectedLetter = state.letter.toUpperCase();
+
+      return state.guests
+        .filter((g) => {
+          const firstChar = (g.name.trim()[0] || '').toUpperCase();
+          if (selectedLetter && firstChar !== selectedLetter) return false;
+
+          if (q) {
+            const matchName = g.name.toLowerCase().includes(q);
+            const matchPlus = (g.plusOneName || '').toLowerCase().includes(q);
+            const matchNote = (g.note || '').toLowerCase().includes(q);
+            if (!matchName && !matchPlus && !matchNote) return false;
+          }
+
           const invited = isGuestInvited(g);
-          const total = getEntryTotal(g);
-          const rate = g.pricePerPerson === 59 ? 59 : 39;
-          const comps = getCompanionsCount(g);
-          const compsPresent = getCompanionsPresentCount(g);
-          const persons = getHeadcount(g);
-          const bands = getBandsCount(g);
+          if (state.filter === 'invited' && !invited) return false;
+          if (state.filter === 'paid' && (invited || !g.paid)) return false;
+          if (state.filter === 'open' && (invited || g.paid)) return false;
 
-          const calcLabel = invited
-            ? `Eingeladen · 0 € (${persons} ${persons === 1 ? 'Gast' : 'Gäste'})`
-            : (comps > 0
-                ? `${persons} Gäste gesamt · ${formatEur(total)}`
-                : `${rate} € p.P. = ${formatEur(total)} (1 Gast)`);
+          return true;
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+    }
 
-          const paidStatusBox = invited
-            ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-champagne/20 text-champagneLight border border-champagne/50">EINGELADEN · 0 €</span>`
-            : (g.paid
-                ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50">BEZAHLT: ${formatEur(total)}</span>`
-                : `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/50">OFFEN: ${formatEur(total)}</span>`);
+    function renderGuestCards() {
+      updateFilterChips();
+      renderAlphabetBar();
 
-          const paymentMethodBadge = (!invited && g.paid)
-            ? `<button
-                type="button"
-                data-action="change-payment-method"
-                data-id="${g.id}"
-                class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-champagne/10 hover:bg-champagne/20 text-champagneLight border border-champagne/35 transition"
-              >${escapeHtml(g.paymentMethod || 'Überweisung')}</button>`
-            : '';
+      const filtered = getFilteredGuests();
+      const personsCount = filtered.reduce((acc, g) => acc + getHeadcount(g), 0);
+      el.shownGuestsCounter.textContent = `${filtered.length} ${filtered.length === 1 ? 'Eintrag' : 'Einträge'} · ${personsCount} ${personsCount === 1 ? 'Person' : 'Personen'}`;
 
-          const ticketBadge = invited
-            ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-champagne/10 text-champagne border border-champagne/30">Eingeladen (0 €)</span>`
-            : (rate === 59
-                ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-champagne/15 text-champagne border border-champagne/35">59 € p.P. · Abendkasse</span>`
-                : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-white/5 text-zinc-200 border border-white/15">39 € p.P. · Liste</span>`);
-
-          const companionLine = comps > 0
-            ? `<div class="text-xs sm:text-sm font-semibold text-bandPinkSoft">+${comps} Begleitung${comps > 1 ? 'en' : ''}${g.plusOneName && !g.plusOneName.startsWith('+') ? ` (${escapeHtml(g.plusOneName)})` : ''} · <button type="button" data-action="cycle-companion-present" data-id="${g.id}" class="px-2 py-0.5 rounded-full text-[11px] font-bold transition ${compsPresent === comps ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/35' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35'}">${compsPresent === comps ? `+${comps} dabei (${bands} Bänder)` : `${compsPresent}/${comps} dabei (${bands} Bänder)`}</button> · <span class="text-zinc-200">${escapeHtml(calcLabel)}</span></div>`
-            : `<div class="text-xs sm:text-sm text-zinc-300"><span class="text-zinc-200 font-medium">${escapeHtml(calcLabel)}</span></div>`;
-
-          const checkStatusLine = g.checkedIn
-            ? `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-bandPinkSoft"><span class="w-2.5 h-2.5 rounded-full bg-bandPink"></span>Eingecheckt · ${bands}× Pinkes Band (${escapeHtml(g.checkInTime || '')})</span>`
-            : `<span class="text-xs text-zinc-400">Noch nicht eingecheckt · ${bands}× Pinkes Band bereit</span>`;
-
-          const plusToggleBtn = comps > 0
-            ? `<button
-                type="button"
-                data-action="cycle-companion-present"
-                data-id="${g.id}"
-                class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${
-                  compsPresent === comps
-                    ? 'bg-bandPink/15 hover:bg-bandPink/25 text-bandPinkSoft border-bandPink/45'
-                    : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-400/45'
-                }"
-              >
-                ${compsPresent === comps ? `+${comps} dabei` : `${compsPresent}/${comps} dabei · +1 offen`}
-              </button>`
-            : '';
-
-          const paymentCycleBtn = invited
-            ? `<button
-                type="button"
-                data-action="cycle-status"
-                data-id="${g.id}"
-                class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border transition bg-champagne/15 hover:bg-champagne/25 text-champagneLight border-champagne/45"
-              >
-                Eingeladen &rarr; Offen
-              </button>`
-            : `<button
-                type="button"
-                data-action="toggle-paid"
-                data-id="${g.id}"
-                class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${
-                  g.paid
-                    ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border-emerald-400/45'
-                    : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-400/45'
-                }"
-              >
-                ${g.paid ? 'Bezahlt ✓' : 'Offen · Bezahlt'}
-              </button>`;
-
-          const setInvitedBtn = !invited
-            ? `<button
-                type="button"
-                data-action="set-invited"
-                data-id="${g.id}"
-                class="min-h-[46px] px-3 py-2 rounded-2xl text-xs font-bold border transition bg-obsidianElevated hover:bg-champagne/15 text-champagne border-champagne/35"
-              >
-                Eingeladen
-              </button>`
-            : '';
-
-          const checkBtnHtml = g.checkedIn
-            ? `<button
-                type="button"
-                data-action="undo-checkin"
-                data-id="${g.id}"
-                class="min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold border transition inline-flex items-center gap-2 bg-obsidianElevated hover:bg-rose-500/20 text-bandPinkSoft hover:text-rose-200 border-bandPink/60"
-              >
-                <span class="w-2.5 h-2.5 rounded-full bg-bandPink"></span>
-                <span>Check-in rückgängig</span>
-              </button>`
-            : `<button
-                type="button"
-                data-action="do-checkin"
-                data-id="${g.id}"
-                class="min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold border transition inline-flex items-center gap-2 bg-gradient-to-r from-bandPink to-bandPinkSoft text-obsidian border-bandPinkSoft hover:brightness-105"
-              >
-                <span class="w-2.5 h-2.5 rounded-full bg-obsidian"></span>
-                <span>Check-in (Pinkes Band)</span>
-              </button>`;
-
-          return `
-            <article class="card-lux ${g.checkedIn ? 'card-pink' : ''} rounded-2xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-              <div class="lg:col-span-7 space-y-2 min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-lg sm:text-xl font-extrabold text-white break-words">
-                    ${highlightText(g.name, query)}
-                  </h3>
-                  ${paidStatusBox}
-                  ${paymentMethodBadge}
-                  ${ticketBadge}
-                </div>
-
-                ${companionLine}
-
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-300 pt-0.5">
-                  ${checkStatusLine}
-                  ${g.note ? `<span class="text-zinc-400">· Notiz: <strong class="text-zinc-200 font-medium">${highlightText(g.note, query)}</strong></span>` : ''}
-                </div>
-              </div>
-
-              <div class="lg:col-span-5 flex flex-wrap lg:justify-end items-center gap-2">
-                ${paymentCycleBtn}
-                ${setInvitedBtn}
-                ${plusToggleBtn}
-
-                <button
-                  type="button"
-                  data-action="edit-plus-note"
-                  data-id="${g.id}"
-                  class="min-h-[46px] px-3.5 py-2 rounded-2xl bg-obsidianElevated hover:bg-white/10 text-zinc-200 border border-white/10 text-xs font-bold transition"
-                >
-                  +1 &amp; Notiz
-                </button>
-
-                ${checkBtnHtml}
-
-                <button
-                  type="button"
-                  data-action="remove-guest"
-                  data-id="${g.id}"
-                  class="min-h-[46px] px-3 py-2 rounded-2xl bg-obsidianElevated hover:bg-rose-500/15 text-zinc-400 hover:text-rose-200 border border-white/10 hover:border-rose-400/35 text-xs font-semibold transition"
-                >
-                  Entfernen
-                </button>
-              </div>
-            </article>
-          `;
-        }).join('');
+      if (filtered.length === 0) {
+        el.guestCardsContainer.innerHTML = '';
+        el.emptyFilterState.classList.remove('hidden');
+        return;
       }
 
-      function renderStaffPreview() {
-        if (!state.staff || state.staff.length === 0) {
-          el.staffPreviewList.innerHTML = '<span class="text-xs text-zinc-400">Noch keine Mitarbeiter eingetragen. Tippe auf „Mitarbeiter“ oder „Team verwalten“, um das Abend-Team zu erfassen.</span>';
-          return;
-        }
-        el.staffPreviewList.innerHTML = state.staff.map((m) => `
-          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-obsidianElevated border border-champagne/25 text-xs font-bold text-white">
-            <span>${escapeHtml(m.name)}</span>
-            ${m.role ? `<span class="text-champagneLight font-medium">· ${escapeHtml(m.role)}</span>` : ''}
-          </span>
-        `).join('');
-      }
+      el.emptyFilterState.classList.add('hidden');
+      const query = state.search.trim();
 
-      function renderStaffModal() {
-        if (!state.staff || state.staff.length === 0) {
-          el.staffModalList.innerHTML = '<div class="text-xs text-zinc-400 py-3">Noch keine Mitarbeiter hinterlegt. Trage oben Namen und Position ein.</div>';
-          return;
-        }
-        el.staffModalList.innerHTML = state.staff.map((m) => `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-obsidian border border-white/10">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
-              <input
-                type="text"
-                data-staff-edit-name="${m.id}"
-                value="${escapeHtml(m.name)}"
-                aria-label="Name Mitarbeiter"
-                class="min-h-[42px] px-3 py-1.5 rounded-xl bg-obsidianElevated text-white border border-white/15 focus:border-champagne focus:outline-none text-xs sm:text-sm font-bold"
-              />
-              <input
-                type="text"
-                data-staff-edit-role="${m.id}"
-                value="${escapeHtml(m.role || '')}"
-                placeholder="Position"
-                aria-label="Position Mitarbeiter"
-                class="min-h-[42px] px-3 py-1.5 rounded-xl bg-obsidianElevated text-champagneLight border border-white/15 focus:border-champagne focus:outline-none text-xs sm:text-sm"
-              />
+      el.guestCardsContainer.innerHTML = filtered.map((g) => {
+        const invited = isGuestInvited(g);
+        const total = getEntryTotal(g);
+        const rate = g.pricePerPerson === 59 ? 59 : 39;
+        const comps = getCompanionsCount(g);
+        const compsPresent = getCompanionsPresentCount(g);
+        const persons = getHeadcount(g);
+        const bands = getBandsCount(g);
+
+        const calcLabel = invited
+          ? `Eingeladen · 0 € (${persons} ${persons === 1 ? 'Gast' : 'Gäste'})`
+          : (comps > 0
+              ? `${persons} Gäste gesamt · ${formatEur(total)}`
+              : `${rate} € p.P. = ${formatEur(total)} (1 Gast)`);
+
+        const paidStatusBox = invited
+          ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-champagne/20 text-champagneLight border border-champagne/50">EINGELADEN · 0 €</span>`
+          : (g.paid
+              ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50">BEZAHLT: ${formatEur(total)}</span>`
+              : `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/50">OFFEN: ${formatEur(total)}</span>`);
+
+        const paymentMethodBadge = (!invited && g.paid)
+          ? `<button
+              type="button"
+              data-action="change-payment-method"
+              data-id="${g.id}"
+              class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-champagne/10 hover:bg-champagne/20 text-champagneLight border border-champagne/35 transition"
+            >${escapeHtml(g.paymentMethod || 'Überweisung')}</button>`
+          : '';
+
+        const ticketBadge = invited
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-champagne/10 text-champagne border border-champagne/30">Eingeladen (0 €)</span>`
+          : (rate === 59
+              ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-champagne/15 text-champagne border border-champagne/35">59 € p.P. · Abendkasse</span>`
+              : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-white/5 text-zinc-200 border border-white/15">39 € p.P. · Liste</span>`);
+
+        const companionLine = comps > 0
+          ? `<div class="text-xs sm:text-sm font-semibold text-bandPinkSoft">+${comps} Begleitung${comps > 1 ? 'en' : ''}${g.plusOneName && !g.plusOneName.startsWith('+') ? ` (${escapeHtml(g.plusOneName)})` : ''} · <button type="button" data-action="cycle-companion-present" data-id="${g.id}" class="px-2 py-0.5 rounded-full text-[11px] font-bold transition ${compsPresent === comps ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/35' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35'}">${compsPresent === comps ? `+${comps} dabei (${bands} Bänder)` : `${compsPresent}/${comps} dabei (${bands} Bänder)`}</button> · <span class="text-zinc-200">${escapeHtml(calcLabel)}</span></div>`
+          : `<div class="text-xs sm:text-sm text-zinc-300"><span class="text-zinc-200 font-medium">${escapeHtml(calcLabel)}</span></div>`;
+
+        const checkStatusLine = g.checkedIn
+          ? `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-bandPinkSoft"><span class="w-2.5 h-2.5 rounded-full bg-bandPink"></span>Eingecheckt · ${bands}× Pinkes Band (${escapeHtml(g.checkInTime || '')})</span>`
+          : `<span class="text-xs text-zinc-400">Noch nicht eingecheckt · ${bands}× Pinkes Band bereit</span>`;
+
+        const plusToggleBtn = comps > 0
+          ? `<button
+              type="button"
+              data-action="cycle-companion-present"
+              data-id="${g.id}"
+              class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${
+                compsPresent === comps
+                  ? 'bg-bandPink/15 hover:bg-bandPink/25 text-bandPinkSoft border-bandPink/45'
+                  : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-400/45'
+              }"
+            >
+              ${compsPresent === comps ? `+${comps} dabei` : `${compsPresent}/${comps} dabei · +1 offen`}
+            </button>`
+          : '';
+
+        const paymentCycleBtn = invited
+          ? `<button
+              type="button"
+              data-action="cycle-status"
+              data-id="${g.id}"
+              class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border transition bg-champagne/15 hover:bg-champagne/25 text-champagneLight border-champagne/45"
+            >
+              Eingeladen &rarr; Offen
+            </button>`
+          : `<button
+              type="button"
+              data-action="toggle-paid"
+              data-id="${g.id}"
+              class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${
+                g.paid
+                  ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border-emerald-400/45'
+                  : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-400/45'
+              }"
+            >
+              ${g.paid ? 'Bezahlt ✓' : 'Offen · Bezahlt'}
+            </button>`;
+
+        const setInvitedBtn = !invited
+          ? `<button
+              type="button"
+              data-action="set-invited"
+              data-id="${g.id}"
+              class="min-h-[46px] px-3 py-2 rounded-2xl text-xs font-bold border transition bg-obsidianElevated hover:bg-champagne/15 text-champagne border-champagne/35"
+            >
+              Eingeladen
+            </button>`
+          : '';
+
+        const checkBtnHtml = g.checkedIn
+          ? `<button
+              type="button"
+              data-action="undo-checkin"
+              data-id="${g.id}"
+              class="min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold border transition inline-flex items-center gap-2 bg-obsidianElevated hover:bg-rose-500/20 text-bandPinkSoft hover:text-rose-200 border-bandPink/60"
+            >
+              <span class="w-2.5 h-2.5 rounded-full bg-bandPink"></span>
+              <span>Check-in rückgängig</span>
+            </button>`
+          : `<button
+              type="button"
+              data-action="do-checkin"
+              data-id="${g.id}"
+              class="min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold border transition inline-flex items-center gap-2 bg-gradient-to-r from-bandPink to-bandPinkSoft text-obsidian border-bandPinkSoft hover:brightness-105"
+            >
+              <span class="w-2.5 h-2.5 rounded-full bg-obsidian"></span>
+              <span>Check-in (Pinkes Band)</span>
+            </button>`;
+
+        return `
+          <article class="card-lux ${g.checkedIn ? 'card-pink' : ''} rounded-2xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-7 space-y-2 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-lg sm:text-xl font-extrabold text-white break-words">
+                  ${highlightText(g.name, query)}
+                </h3>
+                ${paidStatusBox}
+                ${paymentMethodBadge}
+                ${ticketBadge}
+              </div>
+
+              ${companionLine}
+
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-300 pt-0.5">
+                ${checkStatusLine}
+                ${g.note ? `<span class="text-zinc-400">· Notiz: <strong class="text-zinc-200 font-medium">${highlightText(g.note, query)}</strong></span>` : ''}
+              </div>
             </div>
-            <div class="flex items-center gap-2 justify-end">
+
+            <div class="lg:col-span-5 flex flex-wrap lg:justify-end items-center gap-2">
+              ${paymentCycleBtn}
+              ${setInvitedBtn}
+              ${plusToggleBtn}
+
               <button
                 type="button"
-                data-save-staff="${m.id}"
-                class="min-h-[42px] px-3 py-1.5 rounded-xl bg-champagne/15 hover:bg-champagne/25 text-champagneLight border border-champagne/35 text-xs font-bold"
+                data-action="edit-plus-note"
+                data-id="${g.id}"
+                class="min-h-[46px] px-3.5 py-2 rounded-2xl bg-obsidianElevated hover:bg-white/10 text-zinc-200 border border-white/10 text-xs font-bold transition"
               >
-                Speichern
+                +1 &amp; Notiz
               </button>
+
+              ${checkBtnHtml}
+
               <button
                 type="button"
-                data-remove-staff="${m.id}"
-                class="min-h-[42px] px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/30 text-xs font-bold"
+                data-action="remove-guest"
+                data-id="${g.id}"
+                class="min-h-[46px] px-3 py-2 rounded-2xl bg-obsidianElevated hover:bg-rose-500/15 text-zinc-400 hover:text-rose-200 border border-white/10 hover:border-rose-400/35 text-xs font-semibold transition"
               >
                 Entfernen
               </button>
             </div>
-          </div>
-        `).join('');
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderStaffPreview() {
+      if (!state.staff || state.staff.length === 0) {
+        el.staffPreviewList.innerHTML = '<span class="text-xs text-zinc-400">Noch keine Mitarbeiter eingetragen. Tippe auf „Mitarbeiter“ oder „Team verwalten“, um das Abend-Team zu erfassen.</span>';
+        return;
       }
+      el.staffPreviewList.innerHTML = state.staff.map((m) => `
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-obsidianElevated border border-champagne/25 text-xs font-bold text-white">
+          <span>${escapeHtml(m.name)}</span>
+          ${m.role ? `<span class="text-champagneLight font-medium">· ${escapeHtml(m.role)}</span>` : ''}
+        </span>
+      `).join('');
+    }
 
-      function renderFullGuestListModal() {
-        const sorted = [...state.guests].sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
-        el.fullGuestListBody.innerHTML = sorted.map((g, index) => {
-          const invited = isGuestInvited(g);
-          const total = getEntryTotal(g);
-          const persons = getHeadcount(g);
-          const bands = getBandsCount(g);
-          const statusTag = invited
-            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-champagne/20 text-champagneLight border border-champagne/45">EINGELADEN (0 €)</span>`
-            : (g.paid
-                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">BEZAHLT (${formatEur(total)} · ${escapeHtml(g.paymentMethod || 'Überweisung')})</span>`
-                : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/40">OFFEN (${formatEur(total)})</span>`);
-
-          const checkTag = g.checkedIn
-            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-bandPink/20 text-bandPinkSoft border border-bandPink/50">CHECK-IN · ${bands} BÄNDER</span>`
-            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/5 text-zinc-400 border border-white/10">OFFEN</span>`;
-
-          return `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-obsidian border border-white/10">
-              <div class="space-y-1">
-                <div class="text-sm font-bold text-white">${index + 1}. ${escapeHtml(g.name)} <span class="text-xs font-normal text-zinc-400">(${persons} ${persons === 1 ? 'Person' : 'Personen'})</span></div>
-                ${g.note ? `<div class="text-xs text-zinc-400">${escapeHtml(g.note)}</div>` : ''}
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                ${statusTag}
-                ${checkTag}
-              </div>
-            </div>
-          `;
-        }).join('');
+    function renderStaffModal() {
+      if (!state.staff || state.staff.length === 0) {
+        el.staffModalList.innerHTML = '<div class="text-xs text-zinc-400 py-3">Noch keine Mitarbeiter hinterlegt. Trage oben Namen und Position ein.</div>';
+        return;
       }
-
-      function renderClosingModal() {
-        const t = computeTotals();
-        const staffHtml = state.staff.length > 0
-          ? state.staff.map((m) => `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white/5 text-zinc-200 border border-white/10">${escapeHtml(m.name)}${m.role ? ` (${escapeHtml(m.role)})` : ''}</span>`).join(' ')
-          : '<span class="text-xs text-zinc-400">Keine Mitarbeiter eingetragen</span>';
-
-        el.closingSummaryContent.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="rounded-2xl bg-obsidian border border-champagne/30 p-4 space-y-1.5">
-              <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Einnahmen (Bezahlt)</div>
-              <div class="text-2xl font-extrabold text-champagne">${formatEur(t.paidTotal)}</div>
-              <div class="text-xs text-zinc-300">39 € Liste: <strong class="text-white">${formatEur(t.paid39)}</strong> · 59 € Abendkasse: <strong class="text-white">${formatEur(t.paid59)}</strong></div>
-              <div class="text-xs text-zinc-300">Noch offen: <strong class="text-amber-200">${formatEur(t.openTotal)}</strong></div>
-            </div>
-
-            <div class="rounded-2xl bg-obsidian border border-champagne/30 p-4 space-y-1.5">
-              <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Zahlungsarten</div>
-              <div class="text-xs sm:text-sm text-zinc-200 space-y-1 pt-1">
-                <div class="flex justify-between"><span>Bar in der Kasse:</span><strong class="text-white">${formatEur(t.cashTotal)}</strong></div>
-                <div class="flex justify-between"><span>Karte / EC:</span><strong class="text-white">${formatEur(t.cardTotal)}</strong></div>
-                <div class="flex justify-between"><span>Überweisung:</span><strong class="text-white">${formatEur(t.transferTotal)}</strong></div>
-              </div>
-            </div>
+      el.staffModalList.innerHTML = state.staff.map((m) => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-obsidian border border-white/10">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+            <input
+              type="text"
+              data-staff-edit-name="${m.id}"
+              value="${escapeHtml(m.name)}"
+              aria-label="Name Mitarbeiter"
+              class="min-h-[42px] px-3 py-1.5 rounded-xl bg-obsidianElevated text-white border border-white/15 focus:border-champagne focus:outline-none text-xs sm:text-sm font-bold"
+            />
+            <input
+              type="text"
+              data-staff-edit-role="${m.id}"
+              value="${escapeHtml(m.role || '')}"
+              placeholder="Position"
+              aria-label="Position Mitarbeiter"
+              class="min-h-[42px] px-3 py-1.5 rounded-xl bg-obsidianElevated text-champagneLight border border-white/15 focus:border-champagne focus:outline-none text-xs sm:text-sm"
+            />
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="rounded-2xl bg-obsidian border border-bandPink/35 p-4 space-y-1">
-              <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Check-ins &amp; Pinke Bänder</div>
-              <div class="text-2xl font-extrabold text-bandPinkSoft">${t.totalBands} Pinke Bänder</div>
-              <div class="text-xs text-zinc-300">${t.checkedEntries} Einträge eingecheckt · ${t.totalPersons} Personen gesamt</div>
-            </div>
-
-            <div class="rounded-2xl bg-obsidian border border-white/10 p-4 space-y-1">
-              <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Eingeladene Gäste</div>
-              <div class="text-2xl font-extrabold text-champagneLight">${t.invitedEntries} Einträge (0 €)</div>
-              <div class="text-xs text-zinc-300">${t.invitedPersons} eingeladene Personen</div>
-            </div>
+          <div class="flex items-center gap-2 justify-end">
+            <button
+              type="button"
+              data-save-staff="${m.id}"
+              class="min-h-[42px] px-3 py-1.5 rounded-xl bg-champagne/15 hover:bg-champagne/25 text-champagneLight border border-champagne/35 text-xs font-bold"
+            >
+              Speichern
+            </button>
+            <button
+              type="button"
+              data-remove-staff="${m.id}"
+              class="min-h-[42px] px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/30 text-xs font-bold"
+            >
+              Entfernen
+            </button>
           </div>
+        </div>
+      `).join('');
+    }
 
-          <div class="rounded-2xl bg-obsidian border border-white/10 p-4 space-y-2">
-            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Abend-Team</div>
-            <div class="flex flex-wrap gap-1.5">${staffHtml}</div>
+    function renderFullGuestListModal() {
+      const sorted = [...state.guests].sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+      el.fullGuestListBody.innerHTML = sorted.map((g, index) => {
+        const invited = isGuestInvited(g);
+        const total = getEntryTotal(g);
+        const persons = getHeadcount(g);
+        const bands = getBandsCount(g);
+        const statusTag = invited
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-champagne/20 text-champagneLight border border-champagne/45">EINGELADEN (0 €)</span>`
+          : (g.paid
+              ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">BEZAHLT (${formatEur(total)} · ${escapeHtml(g.paymentMethod || 'Überweisung')})</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/40">OFFEN (${formatEur(total)})</span>`);
+
+        const checkTag = g.checkedIn
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-bandPink/20 text-bandPinkSoft border border-bandPink/50">CHECK-IN · ${bands} BÄNDER</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/5 text-zinc-400 border border-white/10">OFFEN</span>`;
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-obsidian border border-white/10">
+            <div class="space-y-1">
+              <div class="text-sm font-bold text-white">${index + 1}. ${escapeHtml(g.name)} <span class="text-xs font-normal text-zinc-400">(${persons} ${persons === 1 ? 'Person' : 'Personen'})</span></div>
+              ${g.note ? `<div class="text-xs text-zinc-400">${escapeHtml(g.note)}</div>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${statusTag}
+              ${checkTag}
+            </div>
           </div>
         `;
-      }
+      }).join('');
+    }
 
-      function renderAll() {
-        renderKpis();
-        renderGuestCards();
-        renderStaffPreview();
-        saveState();
-      }
+    function renderClosingModal() {
+      const t = computeTotals();
+      const staffHtml = state.staff.length > 0
+        ? state.staff.map((m) => `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white/5 text-zinc-200 border border-white/10">${escapeHtml(m.name)}${m.role ? ` (${escapeHtml(m.role)})` : ''}</span>`).join(' ')
+        : '<span class="text-xs text-zinc-400">Keine Mitarbeiter eingetragen</span>';
 
-      function openModal(modalEl) {
-        if (!modalEl) return;
-        modalEl.classList.add('is-open');
-      }
+      el.closingSummaryContent.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-obsidian border border-champagne/30 p-4 space-y-1.5">
+            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Einnahmen (Bezahlt)</div>
+            <div class="text-2xl font-extrabold text-champagne">${formatEur(t.paidTotal)}</div>
+            <div class="text-xs text-zinc-300">39 € Liste: <strong class="text-white">${formatEur(t.paid39)}</strong> · 59 € Abendkasse: <strong class="text-white">${formatEur(t.paid59)}</strong></div>
+            <div class="text-xs text-zinc-300">Noch offen: <strong class="text-amber-200">${formatEur(t.openTotal)}</strong></div>
+          </div>
 
-      function closeModal(modalEl) {
-        if (!modalEl) return;
-        modalEl.classList.remove('is-open');
-      }
+          <div class="rounded-2xl bg-obsidian border border-champagne/30 p-4 space-y-1.5">
+            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Zahlungsarten</div>
+            <div class="text-xs sm:text-sm text-zinc-200 space-y-1 pt-1">
+              <div class="flex justify-between"><span>Bar in der Kasse:</span><strong class="text-white">${formatEur(t.cashTotal)}</strong></div>
+              <div class="flex justify-between"><span>Karte / EC:</span><strong class="text-white">${formatEur(t.cardTotal)}</strong></div>
+              <div class="flex justify-between"><span>Überweisung:</span><strong class="text-white">${formatEur(t.transferTotal)}</strong></div>
+            </div>
+          </div>
+        </div>
 
-      function closeAllModals() {
-        document.querySelectorAll('.modal-backdrop.is-open').forEach((m) => {
-          m.classList.remove('is-open');
-        });
-      }
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-obsidian border border-bandPink/35 p-4 space-y-1">
+            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Check-ins &amp; Pinke Bänder</div>
+            <div class="text-2xl font-extrabold text-bandPinkSoft">${t.totalBands} Pinke Bänder</div>
+            <div class="text-xs text-zinc-300">${t.checkedEntries} Einträge eingecheckt · ${t.totalPersons} Personen gesamt</div>
+          </div>
 
-      function openEditGuestModal(guestId) {
-        const guest = state.guests.find((g) => g.id === guestId);
-        if (!guest) return;
-        state.editingGuestId = guest.id;
-        const invited = isGuestInvited(guest);
-        const comps = getCompanionsCount(guest);
-        const compsPresent = getCompanionsPresentCount(guest);
+          <div class="rounded-2xl bg-obsidian border border-white/10 p-4 space-y-1">
+            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Eingeladene Gäste</div>
+            <div class="text-2xl font-extrabold text-champagneLight">${t.invitedEntries} Einträge (0 €)</div>
+            <div class="text-xs text-zinc-300">${t.invitedPersons} eingeladene Personen</div>
+          </div>
+        </div>
 
-        el.editPlusNoteTitle.textContent = `Gast bearbeiten · ${guest.name}`;
-        el.editGuestStatus.value = invited ? 'invited' : (guest.paid ? 'paid' : 'open');
-        el.editGuestRate.value = invited ? '0' : (guest.pricePerPerson === 59 ? '59' : '39');
-        el.editGuestPaymentMethod.value = PAYMENT_METHODS.includes(guest.paymentMethod) ? guest.paymentMethod : 'Überweisung';
-        el.editCompanionsCount.value = String(comps);
-        el.editCompanionsPresent.value = String(compsPresent);
-        el.editPlusOneName.value = guest.plusOneName || '';
-        el.editGuestNote.value = guest.note || '';
+        <div class="rounded-2xl bg-obsidian border border-white/10 p-4 space-y-2">
+          <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Abend-Team</div>
+          <div class="flex flex-wrap gap-1.5">${staffHtml}</div>
+        </div>
+      `;
+    }
 
-        openModal(el.editPlusNoteModal);
-      }
+    function renderUiOnly() {
+      renderKpis();
+      renderGuestCards();
+      renderStaffPreview();
+    }
 
-      function openPaymentMethodModal(guestId) {
-        const guest = state.guests.find((g) => g.id === guestId);
-        if (!guest) return;
-        state.paymentModalGuestId = guest.id;
-        const total = getEntryTotal(guest);
-        el.paymentMethodTitle.textContent = `Zahlung · ${guest.name}`;
-        el.paymentMethodGuestInfo.textContent = `Betrag: ${formatEur(total)} (${getHeadcount(guest)} ${getHeadcount(guest) === 1 ? 'Person' : 'Personen'})`;
-        openModal(el.paymentMethodModal);
-      }
+    function renderAll() {
+      renderUiOnly();
+      pushStateToCloud(true);
+    }
 
-      function openConfirmModal(title, message, onConfirm) {
-        el.confirmActionTitle.textContent = title;
-        el.confirmActionMessage.textContent = message;
-        state.pendingConfirmCallback = onConfirm;
-        openModal(el.confirmActionModal);
-      }
+    function openModal(modalEl) {
+      if (!modalEl) return;
+      modalEl.classList.add('is-open');
+    }
 
-      function exportCsv() {
-        const headers = [
-          'Name',
-          'Begleitungen',
-          'Begleitungen anwesend',
-          'Begleitung Info',
-          'Personen gesamt',
-          'Tarif p.P. (€)',
-          'Gesamtbetrag (€)',
-          'Status',
-          'Zahlungsart',
-          'Eingecheckt',
-          'Pinke Bänder',
-          'Check-in Uhrzeit',
-          'Notiz'
+    function closeModal(modalEl) {
+      if (!modalEl) return;
+      modalEl.classList.remove('is-open');
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop.is-open').forEach((m) => {
+        m.classList.remove('is-open');
+      });
+    }
+
+    function openEditGuestModal(guestId) {
+      const guest = state.guests.find((g) => g.id === guestId);
+      if (!guest) return;
+      state.editingGuestId = guest.id;
+      const invited = isGuestInvited(guest);
+      const comps = getCompanionsCount(guest);
+      const compsPresent = getCompanionsPresentCount(guest);
+
+      el.editPlusNoteTitle.textContent = `Gast bearbeiten · ${guest.name}`;
+      el.editGuestStatus.value = invited ? 'invited' : (guest.paid ? 'paid' : 'open');
+      el.editGuestRate.value = invited ? '0' : (guest.pricePerPerson === 59 ? '59' : '39');
+      el.editGuestPaymentMethod.value = PAYMENT_METHODS.includes(guest.paymentMethod) ? guest.paymentMethod : 'Überweisung';
+      el.editCompanionsCount.value = String(comps);
+      el.editCompanionsPresent.value = String(compsPresent);
+      el.editPlusOneName.value = guest.plusOneName || '';
+      el.editGuestNote.value = guest.note || '';
+
+      openModal(el.editPlusNoteModal);
+    }
+
+    function openPaymentMethodModal(guestId) {
+      const guest = state.guests.find((g) => g.id === guestId);
+      if (!guest) return;
+      state.paymentModalGuestId = guest.id;
+      const total = getEntryTotal(guest);
+      el.paymentMethodTitle.textContent = `Zahlung · ${guest.name}`;
+      el.paymentMethodGuestInfo.textContent = `Betrag: ${formatEur(total)} (${getHeadcount(guest)} ${getHeadcount(guest) === 1 ? 'Person' : 'Personen'})`;
+      openModal(el.paymentMethodModal);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      el.confirmActionTitle.textContent = title;
+      el.confirmActionMessage.textContent = message;
+      state.pendingConfirmCallback = onConfirm;
+      openModal(el.confirmActionModal);
+    }
+
+    function exportCsv() {
+      const headers = [
+        'Name',
+        'Begleitungen',
+        'Begleitungen anwesend',
+        'Begleitung Info',
+        'Personen gesamt',
+        'Tarif p.P. (€)',
+        'Gesamtbetrag (€)',
+        'Status',
+        'Zahlungsart',
+        'Eingecheckt',
+        'Pinke Bänder',
+        'Check-in Uhrzeit',
+        'Notiz'
+      ];
+
+      const rows = state.guests.map((g) => {
+        const invited = isGuestInvited(g);
+        const comps = getCompanionsCount(g);
+        const compsPresent = getCompanionsPresentCount(g);
+        const persons = getHeadcount(g);
+        const total = getEntryTotal(g);
+        const bands = g.checkedIn ? getBandsCount(g) : 0;
+
+        return [
+          g.name,
+          comps,
+          compsPresent,
+          g.plusOneName || '',
+          persons,
+          invited ? 0 : (g.pricePerPerson === 59 ? 59 : 39),
+          total.toFixed(2).replace('.', ','),
+          invited ? 'EINGELADEN' : (g.paid ? 'BEZAHLT' : 'OFFEN'),
+          g.paid ? (g.paymentMethod || 'Überweisung') : '',
+          g.checkedIn ? 'Ja' : 'Nein',
+          bands,
+          g.checkInTime || '',
+          g.note || ''
         ];
+      });
 
-        const rows = state.guests.map((g) => {
-          const invited = isGuestInvited(g);
-          const comps = getCompanionsCount(g);
-          const compsPresent = getCompanionsPresentCount(g);
-          const persons = getHeadcount(g);
-          const total = getEntryTotal(g);
-          const bands = g.checkedIn ? getBandsCount(g) : 0;
+      const escapeCsvCell = (val) => {
+        const s = String(val ?? '');
+        if (s.includes(';') || s.includes('"') || s.includes('\n')) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      };
 
-          return [
-            g.name,
-            comps,
-            compsPresent,
-            g.plusOneName || '',
-            persons,
-            invited ? 0 : (g.pricePerPerson === 59 ? 59 : 39),
-            total.toFixed(2).replace('.', ','),
-            invited ? 'EINGELADEN' : (g.paid ? 'BEZAHLT' : 'OFFEN'),
-            g.paid ? (g.paymentMethod || 'Überweisung') : '',
-            g.checkedIn ? 'Ja' : 'Nein',
-            bands,
-            g.checkInTime || '',
-            g.note || ''
-          ];
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map((row) => row.map(escapeCsvCell).join(';'))
+        .join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'cartier_vip_checkin_flensburg_2026-12-03.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      notify('CSV-Export gestartet');
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const modalId = btn.getAttribute('data-close-modal');
+          closeModal(document.getElementById(modalId));
         });
+      });
 
-        const escapeCsvCell = (val) => {
-          const s = String(val ?? '');
-          if (s.includes(';') || s.includes('"') || s.includes('\n')) {
-            return `"${s.replace(/"/g, '""')}"`;
-          }
-          return s;
-        };
-
-        const csvContent = '\uFEFF' + [headers, ...rows]
-          .map((row) => row.map(escapeCsvCell).join(';'))
-          .join('\r\n');
-
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'cartier_vip_checkin_flensburg_2026-12-03.csv';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        notify('CSV-Export gestartet');
-      }
-
-      function bindEvents() {
-        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const modalId = btn.getAttribute('data-close-modal');
-            closeModal(document.getElementById(modalId));
-          });
-        });
-
-        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
-          backdrop.addEventListener('click', (e) => {
-            if (e.target === backdrop) {
-              closeModal(backdrop);
-            }
-          });
-        });
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') {
-            closeAllModals();
+      document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) {
+            closeModal(backdrop);
           }
         });
+      });
 
-        document.querySelectorAll('.filter-chip').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.filter = btn.dataset.filter || 'all';
-            renderGuestCards();
-          });
-        });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAllModals();
+        }
+      });
 
-        el.searchGuestInput.addEventListener('input', (e) => {
-          state.search = e.target.value || '';
+      document.querySelectorAll('.filter-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter || 'all';
           renderGuestCards();
         });
+      });
 
-        el.alphabetBar.addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-letter]');
-          if (!btn) return;
-          const clicked = btn.dataset.letter || '';
-          state.letter = state.letter === clicked ? '' : clicked;
-          renderGuestCards();
-        });
+      el.searchGuestInput.addEventListener('input', (e) => {
+        state.search = e.target.value || '';
+        renderGuestCards();
+      });
 
-        const clearAllFilters = () => {
-          state.filter = 'all';
-          state.letter = '';
-          state.search = '';
-          el.searchGuestInput.value = '';
-          renderGuestCards();
-        };
+      el.alphabetBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-letter]');
+        if (!btn) return;
+        const clicked = btn.dataset.letter || '';
+        state.letter = state.letter === clicked ? '' : clicked;
+        renderGuestCards();
+      });
 
-        el.clearFiltersBtn.addEventListener('click', clearAllFilters);
-        el.resetEmptyFilterBtn.addEventListener('click', clearAllFilters);
+      const clearAllFilters = () => {
+        state.filter = 'all';
+        state.letter = '';
+        state.search = '';
+        el.searchGuestInput.value = '';
+        renderGuestCards();
+      };
 
-        el.guestCardsContainer.addEventListener('click', (e) => {
-          const actionEl = e.target.closest('[data-action]');
-          if (!actionEl) return;
-          const action = actionEl.dataset.action;
-          const id = actionEl.dataset.id;
-          const guest = state.guests.find((g) => g.id === id);
-          if (!guest) return;
+      el.clearFiltersBtn.addEventListener('click', clearAllFilters);
+      el.resetEmptyFilterBtn.addEventListener('click', clearAllFilters);
 
-          if (action === 'do-checkin') {
-            guest.checkedIn = true;
-            guest.checkInTime = formatCurrentTime();
-            guest.companionsPresent = getCompanionsCount(guest);
-            renderAll();
-            notify(`${guest.name} eingecheckt · ${getBandsCount(guest)}× Pinkes Band`);
-          } else if (action === 'undo-checkin') {
-            guest.checkedIn = false;
-            guest.checkInTime = null;
-            renderAll();
-            notify(`Check-in für ${guest.name} rückgängig gemacht`);
-          } else if (action === 'toggle-paid') {
-            if (!guest.paid) {
-              openPaymentMethodModal(guest.id);
-            } else {
-              guest.paid = false;
-              guest.status = 'open';
-              renderAll();
-              notify(`${guest.name}: auf OFFEN gesetzt (${formatEur(getEntryTotal(guest))})`);
-            }
-          } else if (action === 'set-invited') {
-            guest.status = 'invited';
-            guest.invited = true;
-            guest.paid = false;
-            guest.pricePerPerson = 0;
-            guest.customTotal = null;
-            renderAll();
-            notify(`${guest.name} als EINGELADEN (0 €) markiert`);
-          } else if (action === 'cycle-status') {
-            guest.status = 'open';
-            guest.invited = false;
-            guest.paid = false;
-            if (!guest.pricePerPerson) guest.pricePerPerson = 39;
-            renderAll();
-            notify(`${guest.name}: von Eingeladen auf OFFEN gewechselt`);
-          } else if (action === 'change-payment-method') {
+      el.guestCardsContainer.addEventListener('click', (e) => {
+        const actionEl = e.target.closest('[data-action]');
+        if (!actionEl) return;
+        const action = actionEl.dataset.action;
+        const id = actionEl.dataset.id;
+        const guest = state.guests.find((g) => g.id === id);
+        if (!guest) return;
+
+        if (action === 'do-checkin') {
+          guest.checkedIn = true;
+          guest.checkInTime = formatCurrentTime();
+          guest.companionsPresent = getCompanionsCount(guest);
+          renderAll();
+          notify(`${guest.name} eingecheckt · ${getBandsCount(guest)}× Pinkes Band`);
+        } else if (action === 'undo-checkin') {
+          guest.checkedIn = false;
+          guest.checkInTime = null;
+          renderAll();
+          notify(`Check-in für ${guest.name} rückgängig gemacht`);
+        } else if (action === 'toggle-paid') {
+          if (!guest.paid) {
             openPaymentMethodModal(guest.id);
-          } else if (action === 'cycle-companion-present') {
-            const totalComps = getCompanionsCount(guest);
-            if (totalComps <= 0) return;
-            const current = getCompanionsPresentCount(guest);
-            guest.companionsPresent = current >= totalComps ? 0 : current + 1;
+          } else {
+            guest.paid = false;
+            guest.status = 'open';
             renderAll();
-            notify(`${guest.name}: ${guest.companionsPresent}/${totalComps} Begleitungen dabei (${getBandsCount(guest)} Bänder)`);
-          } else if (action === 'edit-plus-note') {
-            openEditGuestModal(guest.id);
-          } else if (action === 'remove-guest') {
-            openConfirmModal(
-              'Gast entfernen',
-              `Möchtest du „${guest.name}“ wirklich aus der aktuellen Gästeliste entfernen?`,
-              () => {
-                state.guests = state.guests.filter((item) => item.id !== guest.id);
-                renderAll();
-                notify(`${guest.name} entfernt`);
-              }
-            );
+            notify(`${guest.name}: auf OFFEN gesetzt (${formatEur(getEntryTotal(guest))})`);
           }
-        });
+        } else if (action === 'set-invited') {
+          guest.status = 'invited';
+          guest.invited = true;
+          guest.paid = false;
+          guest.pricePerPerson = 0;
+          guest.customTotal = null;
+          renderAll();
+          notify(`${guest.name} als EINGELADEN (0 €) markiert`);
+        } else if (action === 'cycle-status') {
+          guest.status = 'open';
+          guest.invited = false;
+          guest.paid = false;
+          if (!guest.pricePerPerson) guest.pricePerPerson = 39;
+          renderAll();
+          notify(`${guest.name}: von Eingeladen auf OFFEN gewechselt`);
+        } else if (action === 'change-payment-method') {
+          openPaymentMethodModal(guest.id);
+        } else if (action === 'cycle-companion-present') {
+          const totalComps = getCompanionsCount(guest);
+          if (totalComps <= 0) return;
+          const current = getCompanionsPresentCount(guest);
+          guest.companionsPresent = current >= totalComps ? 0 : current + 1;
+          renderAll();
+          notify(`${guest.name}: ${guest.companionsPresent}/${totalComps} Begleitungen dabei (${getBandsCount(guest)} Bänder)`);
+        } else if (action === 'edit-plus-note') {
+          openEditGuestModal(guest.id);
+        } else if (action === 'remove-guest') {
+          openConfirmModal(
+            'Gast entfernen',
+            `Möchtest du „${guest.name}“ wirklich aus der aktuellen Gästeliste entfernen?`,
+            () => {
+              state.guests = state.guests.filter((item) => item.id !== guest.id);
+              renderAll();
+              notify(`${guest.name} entfernt`);
+            }
+          );
+        }
+      });
 
-        el.openAddGuestBtn.addEventListener('click', () => {
-          el.addGuestForm.reset();
-          el.newGuestStatus.value = 'open';
+      el.openAddGuestBtn.addEventListener('click', () => {
+        el.addGuestForm.reset();
+        el.newGuestStatus.value = 'open';
+        el.newGuestRate.value = '39';
+        el.newGuestPaymentMethod.value = 'Bar';
+        el.newGuestCompanions.value = '0';
+        openModal(el.addGuestModal);
+        setTimeout(() => el.newGuestName.focus(), 50);
+      });
+
+      el.newGuestStatus.addEventListener('change', () => {
+        if (el.newGuestStatus.value === 'invited') {
+          el.newGuestRate.value = '0';
+        } else if (el.newGuestRate.value === '0') {
           el.newGuestRate.value = '39';
-          el.newGuestPaymentMethod.value = 'Bar';
-          el.newGuestCompanions.value = '0';
-          openModal(el.addGuestModal);
-          setTimeout(() => el.newGuestName.focus(), 50);
-        });
+        }
+      });
 
-        el.newGuestStatus.addEventListener('change', () => {
-          if (el.newGuestStatus.value === 'invited') {
-            el.newGuestRate.value = '0';
-          } else if (el.newGuestRate.value === '0') {
-            el.newGuestRate.value = '39';
-          }
-        });
+      el.addGuestForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = el.newGuestName.value.trim();
+        if (!name) return;
 
-        el.addGuestForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const name = el.newGuestName.value.trim();
-          if (!name) return;
+        const statusVal = el.newGuestStatus.value;
+        const invited = statusVal === 'invited';
+        const paid = !invited && statusVal === 'paid';
+        const companions = Math.max(0, Math.min(20, parseInt(el.newGuestCompanions.value, 10) || 0));
+        const rate = invited ? 0 : (parseInt(el.newGuestRate.value, 10) === 59 ? 59 : 39);
+        const paymentMethod = PAYMENT_METHODS.includes(el.newGuestPaymentMethod.value)
+          ? el.newGuestPaymentMethod.value
+          : 'Bar';
 
-          const statusVal = el.newGuestStatus.value;
-          const invited = statusVal === 'invited';
-          const paid = !invited && statusVal === 'paid';
-          const companions = Math.max(0, Math.min(20, parseInt(el.newGuestCompanions.value, 10) || 0));
-          const rate = invited ? 0 : (parseInt(el.newGuestRate.value, 10) === 59 ? 59 : 39);
-          const paymentMethod = PAYMENT_METHODS.includes(el.newGuestPaymentMethod.value)
-            ? el.newGuestPaymentMethod.value
-            : 'Bar';
+        const newGuest = normalizeGuest({
+          id: `guest-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          status: invited ? 'invited' : (paid ? 'paid' : 'open'),
+          invited,
+          paid,
+          pricePerPerson: rate,
+          paymentMethod,
+          companions,
+          companionsPresent: companions,
+          plusOneName: el.newGuestPlusName.value.trim(),
+          note: el.newGuestNote.value.trim()
+        }, state.guests.length);
 
-          const newGuest = normalizeGuest({
-            id: `guest-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            name,
-            status: invited ? 'invited' : (paid ? 'paid' : 'open'),
-            invited,
-            paid,
-            pricePerPerson: rate,
-            paymentMethod,
-            companions,
-            companionsPresent: companions,
-            plusOneName: el.newGuestPlusName.value.trim(),
-            note: el.newGuestNote.value.trim()
-          }, state.guests.length);
+        state.guests.push(newGuest);
+        closeModal(el.addGuestModal);
+        renderAll();
+        notify(`${newGuest.name} hinzugefügt`);
+      });
 
-          state.guests.push(newGuest);
-          closeModal(el.addGuestModal);
-          renderAll();
-          notify(`${newGuest.name} hinzugefügt`);
-        });
+      el.editPlusNoteForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.editingGuestId) return;
+        const guest = state.guests.find((g) => g.id === state.editingGuestId);
+        if (!guest) return;
 
-        el.editPlusNoteForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          if (!state.editingGuestId) return;
-          const guest = state.guests.find((g) => g.id === state.editingGuestId);
-          if (!guest) return;
+        const statusVal = el.editGuestStatus.value;
+        const invited = statusVal === 'invited';
+        const paid = !invited && statusVal === 'paid';
+        const companions = Math.max(0, Math.min(20, parseInt(el.editCompanionsCount.value, 10) || 0));
+        const companionsPresent = Math.max(0, Math.min(companions, parseInt(el.editCompanionsPresent.value, 10) || 0));
+        const rate = invited ? 0 : (parseInt(el.editGuestRate.value, 10) === 59 ? 59 : 39);
 
-          const statusVal = el.editGuestStatus.value;
-          const invited = statusVal === 'invited';
-          const paid = !invited && statusVal === 'paid';
-          const companions = Math.max(0, Math.min(20, parseInt(el.editCompanionsCount.value, 10) || 0));
-          const companionsPresent = Math.max(0, Math.min(companions, parseInt(el.editCompanionsPresent.value, 10) || 0));
-          const rate = invited ? 0 : (parseInt(el.editGuestRate.value, 10) === 59 ? 59 : 39);
+        guest.status = invited ? 'invited' : (paid ? 'paid' : 'open');
+        guest.invited = invited;
+        guest.paid = paid;
+        guest.pricePerPerson = rate;
+        if (invited) guest.customTotal = null;
+        guest.paymentMethod = PAYMENT_METHODS.includes(el.editGuestPaymentMethod.value)
+          ? el.editGuestPaymentMethod.value
+          : 'Überweisung';
+        guest.companions = companions;
+        guest.companionsPresent = companionsPresent;
+        guest.plusOne = companions > 0;
+        guest.plusOneName = companions > 0 ? el.editPlusOneName.value.trim() : '';
+        guest.note = el.editGuestNote.value.trim();
 
-          guest.status = invited ? 'invited' : (paid ? 'paid' : 'open');
-          guest.invited = invited;
-          guest.paid = paid;
-          guest.pricePerPerson = rate;
-          if (invited) guest.customTotal = null;
-          guest.paymentMethod = PAYMENT_METHODS.includes(el.editGuestPaymentMethod.value)
-            ? el.editGuestPaymentMethod.value
-            : 'Überweisung';
-          guest.companions = companions;
-          guest.companionsPresent = companionsPresent;
-          guest.plusOne = companions > 0;
-          guest.plusOneName = companions > 0 ? el.editPlusOneName.value.trim() : '';
-          guest.note = el.editGuestNote.value.trim();
+        closeModal(el.editPlusNoteModal);
+        renderAll();
+        notify(`${guest.name} aktualisiert`);
+      });
 
-          closeModal(el.editPlusNoteModal);
-          renderAll();
-          notify(`${guest.name} aktualisiert`);
-        });
-
-        document.querySelectorAll('.payment-choice-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            if (!state.paymentModalGuestId) return;
-            const guest = state.guests.find((g) => g.id === state.paymentModalGuestId);
-            if (!guest) return;
-            const method = btn.dataset.paymentChoice;
-            guest.paid = true;
-            guest.invited = false;
-            guest.status = 'paid';
-            if (!guest.pricePerPerson) guest.pricePerPerson = 39;
-            guest.paymentMethod = PAYMENT_METHODS.includes(method) ? method : 'Bar';
-            closeModal(el.paymentMethodModal);
-            renderAll();
-            notify(`${guest.name}: BEZAHLT (${formatEur(getEntryTotal(guest))} · ${guest.paymentMethod})`);
-          });
-        });
-
-        el.setGuestOpenBtn.addEventListener('click', () => {
+      document.querySelectorAll('.payment-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
           if (!state.paymentModalGuestId) return;
           const guest = state.guests.find((g) => g.id === state.paymentModalGuestId);
           if (!guest) return;
-          guest.paid = false;
+          const method = btn.dataset.paymentChoice;
+          guest.paid = true;
           guest.invited = false;
-          guest.status = 'open';
+          guest.status = 'paid';
           if (!guest.pricePerPerson) guest.pricePerPerson = 39;
+          guest.paymentMethod = PAYMENT_METHODS.includes(method) ? method : 'Bar';
           closeModal(el.paymentMethodModal);
           renderAll();
-          notify(`${guest.name}: auf OFFEN gesetzt`);
+          notify(`${guest.name}: BEZAHLT (${formatEur(getEntryTotal(guest))} · ${guest.paymentMethod})`);
         });
+      });
 
-        el.openGuestListBtn.addEventListener('click', () => {
-          renderFullGuestListModal();
-          openModal(el.fullGuestListModal);
+      el.setGuestOpenBtn.addEventListener('click', () => {
+        if (!state.paymentModalGuestId) return;
+        const guest = state.guests.find((g) => g.id === state.paymentModalGuestId);
+        if (!guest) return;
+        guest.paid = false;
+        guest.invited = false;
+        guest.status = 'open';
+        if (!guest.pricePerPerson) guest.pricePerPerson = 39;
+        closeModal(el.paymentMethodModal);
+        renderAll();
+        notify(`${guest.name}: auf OFFEN gesetzt`);
+      });
+
+      el.openGuestListBtn.addEventListener('click', () => {
+        renderFullGuestListModal();
+        openModal(el.fullGuestListModal);
+      });
+
+      el.openClosingBtn.addEventListener('click', () => {
+        renderClosingModal();
+        openModal(el.closingModal);
+      });
+
+      const openStaff = () => {
+        renderStaffModal();
+        openModal(el.staffModal);
+      };
+
+      el.openStaffBtn.addEventListener('click', openStaff);
+      el.quickManageStaffBtn.addEventListener('click', openStaff);
+
+      el.addStaffForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = el.staffNameInput.value.trim();
+        if (!name) return;
+        const role = el.staffRoleInput.value.trim();
+        state.staff.push({
+          id: `staff-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          role
         });
+        el.staffNameInput.value = '';
+        el.staffRoleInput.value = '';
+        renderStaffModal();
+        renderAll();
+        notify(`${name} zum Abend-Team hinzugefügt`);
+      });
 
-        el.openClosingBtn.addEventListener('click', () => {
-          renderClosingModal();
-          openModal(el.closingModal);
-        });
-
-        const openStaff = () => {
-          renderStaffModal();
-          openModal(el.staffModal);
-        };
-
-        el.openStaffBtn.addEventListener('click', openStaff);
-        el.quickManageStaffBtn.addEventListener('click', openStaff);
-
-        el.addStaffForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const name = el.staffNameInput.value.trim();
-          if (!name) return;
-          const role = el.staffRoleInput.value.trim();
-          state.staff.push({
-            id: `staff-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            name,
-            role
-          });
-          el.staffNameInput.value = '';
-          el.staffRoleInput.value = '';
-          renderStaffModal();
-          renderAll();
-          notify(`${name} zum Abend-Team hinzugefügt`);
-        });
-
-        el.staffModalList.addEventListener('click', (e) => {
-          const saveBtn = e.target.closest('[data-save-staff]');
-          if (saveBtn) {
-            const staffId = saveBtn.dataset.saveStaff;
-            const nameInput = el.staffModalList.querySelector(`[data-staff-edit-name="${staffId}"]`);
-            const roleInput = el.staffModalList.querySelector(`[data-staff-edit-role="${staffId}"]`);
-            const member = state.staff.find((m) => m.id === staffId);
-            if (member && nameInput) {
-              const nextName = nameInput.value.trim();
-              if (!nextName) return;
-              member.name = nextName;
-              member.role = roleInput ? roleInput.value.trim() : '';
-              renderStaffModal();
-              renderAll();
-              notify(`${member.name} aktualisiert`);
-            }
-            return;
-          }
-
-          const removeBtn = e.target.closest('[data-remove-staff]');
-          if (removeBtn) {
-            const staffId = removeBtn.dataset.removeStaff;
-            state.staff = state.staff.filter((m) => m.id !== staffId);
+      el.staffModalList.addEventListener('click', (e) => {
+        const saveBtn = e.target.closest('[data-save-staff]');
+        if (saveBtn) {
+          const staffId = saveBtn.dataset.saveStaff;
+          const nameInput = el.staffModalList.querySelector(`[data-staff-edit-name="${staffId}"]`);
+          const roleInput = el.staffModalList.querySelector(`[data-staff-edit-role="${staffId}"]`);
+          const member = state.staff.find((m) => m.id === staffId);
+          if (member && nameInput) {
+            const nextName = nameInput.value.trim();
+            if (!nextName) return;
+            member.name = nextName;
+            member.role = roleInput ? roleInput.value.trim() : '';
             renderStaffModal();
             renderAll();
-            notify('Mitarbeiter entfernt');
+            notify(`${member.name} aktualisiert`);
           }
-        });
+          return;
+        }
 
-        el.exportCsvBtn.addEventListener('click', exportCsv);
-
-        el.openResetModalBtn.addEventListener('click', () => {
-          openConfirmModal(
-            'Standard-Gästeliste wiederherstellen',
-            'Möchtest du die Standard-Gästeliste neu laden? Deine hinterlegte Mitarbeiterliste bleibt dabei erhalten.',
-            () => {
-              state.guests = INITIAL_GUESTS.map((g, i) => normalizeGuest(g, i));
-              state.filter = 'all';
-              state.letter = '';
-              state.search = '';
-              el.searchGuestInput.value = '';
-              renderAll();
-              notify('Standard-Gästeliste geladen');
-            }
-          );
-        });
-
-        el.confirmActionExecuteBtn.addEventListener('click', () => {
-          const fn = state.pendingConfirmCallback;
-          state.pendingConfirmCallback = null;
-          closeModal(el.confirmActionModal);
-          if (typeof fn === 'function') {
-            fn();
-          }
-        });
-      }
-
-      window.addEventListener('DOMContentLoaded', () => {
-        try {
-          loadState();
-          bindEvents();
+        const removeBtn = e.target.closest('[data-remove-staff]');
+        if (removeBtn) {
+          const staffId = removeBtn.dataset.removeStaff;
+          state.staff = state.staff.filter((m) => m.id !== staffId);
+          renderStaffModal();
           renderAll();
-        } catch (err) {
-          notify('Hinweis beim Laden der App');
+          notify('Mitarbeiter entfernt');
         }
       });
-    })();
+
+      el.exportCsvBtn.addEventListener('click', exportCsv);
+
+      el.openResetModalBtn.addEventListener('click', () => {
+        openConfirmModal(
+          'Standard-Gästeliste wiederherstellen',
+          'Möchtest du die Standard-Gästeliste auf allen Geräten neu laden? Deine hinterlegte Mitarbeiterliste bleibt dabei erhalten.',
+          () => {
+            state.guests = INITIAL_GUESTS.map((g, i) => normalizeGuest(g, i));
+            state.filter = 'all';
+            state.letter = '';
+            state.search = '';
+            el.searchGuestInput.value = '';
+            renderAll();
+            notify('Standard-Gästeliste geladen');
+          }
+        );
+      });
+
+      el.confirmActionExecuteBtn.addEventListener('click', () => {
+        const fn = state.pendingConfirmCallback;
+        state.pendingConfirmCallback = null;
+        closeModal(el.confirmActionModal);
+        if (typeof fn === 'function') {
+          fn();
+        }
+      });
+    }
+
+    function bootstrap() {
+      try {
+        bindEvents();
+        initFirebaseSync();
+      } catch (err) {
+        notify('Hinweis beim Laden der App');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootstrap);
+    } else {
+      bootstrap();
+    }
   </script>
 </body>
 </html>
