@@ -46,21 +46,21 @@
 
     .lux-bg {
       background:
-        radial-gradient(circle at 12% 0%, rgba(212, 175, 106, 0.14), transparent 42%),
-        radial-gradient(circle at 90% 8%, rgba(236, 72, 153, 0.11), transparent 38%),
+        radial-gradient(circle at 12% 0%, rgba(212, 175, 106, 0.15), transparent 42%),
+        radial-gradient(circle at 90% 8%, rgba(236, 72, 153, 0.12), transparent 38%),
         linear-gradient(180deg, #09090b 0%, #0d0d11 55%, #09090b 100%);
       pointer-events: none;
     }
 
     .card-lux {
-      background: linear-gradient(180deg, rgba(24, 24, 30, 0.94) 0%, rgba(15, 15, 19, 0.96) 100%);
-      border: 1px solid rgba(212, 175, 106, 0.22);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(180deg, rgba(26, 26, 33, 0.96) 0%, rgba(15, 15, 20, 0.98) 100%);
+      border: 1px solid rgba(212, 175, 106, 0.24);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
     }
 
     .card-pink {
-      border-color: rgba(236, 72, 153, 0.58) !important;
-      box-shadow: 0 12px 34px rgba(236, 72, 153, 0.15), 0 10px 26px rgba(0, 0, 0, 0.5);
+      border-color: rgba(236, 72, 153, 0.65) !important;
+      box-shadow: inset 4px 0 0 #ec4899, 0 12px 34px rgba(236, 72, 153, 0.16), 0 10px 26px rgba(0, 0, 0, 0.5);
     }
 
     /* Modals sind im geschlossenen Zustand strikt nicht-interaktiv und ausgeblendet */
@@ -73,7 +73,7 @@
       align-items: center;
       justify-content: center;
       padding: 1rem;
-      background: rgba(4, 4, 6, 0.82);
+      background: rgba(4, 4, 6, 0.84);
       backdrop-filter: blur(8px);
       overflow-y: auto;
     }
@@ -126,7 +126,7 @@
           <span>·</span>
           <span>Brillenlaboratorium Flensburg</span>
         </div>
-        <div class="flex items-center gap-2.5 text-xs font-semibold text-zinc-300">
+        <div class="flex items-center gap-2.5 text-xs font-semibold text-zinc-200">
           <span>Einlass &amp; Pinke Bänder · iPad Check-in</span>
           <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/35 text-[11px] font-bold">
             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
@@ -186,6 +186,20 @@
         </button>
 
         <button
+          id="importCsvBtn"
+          type="button"
+          class="min-h-[48px] px-4 py-2.5 rounded-2xl bg-obsidianElevated hover:bg-champagne/15 text-champagneLight font-bold text-xs sm:text-sm border border-champagne/35 transition inline-flex items-center gap-2"
+        >
+          <span>CSV-Import</span>
+        </button>
+        <input
+          id="csvFileInput"
+          type="file"
+          accept=".csv,text/csv"
+          class="hidden"
+        />
+
+        <button
           id="openResetModalBtn"
           type="button"
           class="min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-obsidianElevated hover:bg-rose-500/15 text-rose-300 font-bold text-xs sm:text-sm border border-rose-400/25 transition inline-flex items-center gap-2"
@@ -198,25 +212,25 @@
     <!-- 4 KPI-KASSENKARTEN -->
     <section aria-label="Kassen- und Check-in-Übersicht" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
       <article class="card-lux rounded-2xl p-4 sm:p-5 space-y-2">
-        <div class="text-xs font-bold uppercase tracking-wider text-zinc-400">Umsatz (Bezahlt)</div>
+        <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">Umsatz (Bezahlt)</div>
         <div id="kpiPaidRevenue" class="text-2xl sm:text-3xl font-extrabold text-champagne">0,00 €</div>
         <div id="kpiOpenRevenue" class="text-xs text-zinc-300">Offen: 0,00 €</div>
       </article>
 
       <article class="card-lux rounded-2xl p-4 sm:p-5 space-y-2">
-        <div class="text-xs font-bold uppercase tracking-wider text-zinc-400">Check-ins · Pinke Bänder</div>
+        <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">Check-ins · Pinke Bänder</div>
         <div id="kpiBandsTotal" class="text-2xl sm:text-3xl font-extrabold text-bandPinkSoft">0 Bänder</div>
         <div id="kpiCheckedGuests" class="text-xs text-zinc-300">0 Einträge eingecheckt</div>
       </article>
 
       <article class="card-lux rounded-2xl p-4 sm:p-5 space-y-2">
-        <div class="text-xs font-bold uppercase tracking-wider text-zinc-400">Zahlungsarten</div>
+        <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">Zahlungsarten</div>
         <div id="kpiPaymentSummary" class="text-sm sm:text-base font-extrabold text-white">Bar · Karte / EC · Überweisung</div>
         <div id="kpiPaymentBreakdown" class="text-xs text-zinc-300 leading-relaxed">0,00 € · 0,00 € · 0,00 €</div>
       </article>
 
       <article class="card-lux rounded-2xl p-4 sm:p-5 space-y-2">
-        <div class="text-xs font-bold uppercase tracking-wider text-zinc-400">Eingeladene &amp; Gästeliste</div>
+        <div class="text-xs font-bold uppercase tracking-wider text-zinc-300">Eingeladene &amp; Gästeliste</div>
         <div id="kpiInvitedCount" class="text-2xl sm:text-3xl font-extrabold text-champagneLight">0 Eingeladen</div>
         <div id="kpiRosterBreakdown" class="text-xs text-zinc-300">0 Einträge · 0 Personen</div>
       </article>
@@ -240,14 +254,24 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-2 w-full lg:w-80">
-          <label for="searchGuestInput" class="sr-only">Nach Name suchen</label>
-          <input
-            id="searchGuestInput"
-            type="search"
-            placeholder="Nach Name suchen..."
-            class="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-obsidian text-white placeholder-zinc-400 border border-white/15 focus:border-champagne focus:outline-none text-sm"
-          />
+        <div class="flex items-center gap-2 w-full lg:w-96">
+          <div class="relative flex-1">
+            <label for="searchGuestInput" class="sr-only">Nach Name suchen</label>
+            <input
+              id="searchGuestInput"
+              type="search"
+              placeholder="Nach Name suchen..."
+              class="w-full min-h-[48px] pl-4 pr-10 py-2.5 rounded-2xl bg-obsidian text-white placeholder-zinc-400 border border-white/15 focus:border-champagne focus:outline-none text-sm"
+            />
+            <button
+              id="clearSearchBtn"
+              type="button"
+              aria-label="Suchfeld leeren"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-zinc-200 text-xs font-extrabold items-center justify-center"
+            >
+              ×
+            </button>
+          </div>
           <button
             id="clearFiltersBtn"
             type="button"
@@ -272,7 +296,7 @@
 
       <div id="emptyFilterState" class="hidden card-lux rounded-2xl p-8 text-center space-y-3">
         <p class="text-base font-bold text-white">Keine passenden Gäste gefunden.</p>
-        <p class="text-xs sm:text-sm text-zinc-400">Setze den Suchbegriff, den Buchstaben oder die Rubrik zurück, um alle Gäste zu sehen.</p>
+        <p class="text-xs sm:text-sm text-zinc-300">Setze den Suchbegriff, den Buchstaben oder die Rubrik zurück, um alle Gäste zu sehen.</p>
         <button
           id="resetEmptyFilterBtn"
           type="button"
@@ -288,7 +312,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-white">Mitarbeiter am Abend</h2>
-          <p class="text-xs text-zinc-400">Team-Einteilung für Empfang, Kasse &amp; Pinke Bänder</p>
+          <p class="text-xs text-zinc-300">Team-Einteilung für Empfang, Kasse &amp; Pinke Bänder</p>
         </div>
         <button
           id="quickManageStaffBtn"
@@ -434,7 +458,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label for="editCompanionsCount" class="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1">Anzahl Begleitungen</label>
             <input
@@ -456,7 +480,21 @@
               class="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-obsidian text-white border border-white/15 focus:border-champagne focus:outline-none text-sm"
             />
           </div>
+
+          <div>
+            <label for="editCustomTotal" class="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1">Sonderbetrag (€, optional)</label>
+            <input
+              id="editCustomTotal"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Auto (Tarif × Personen)"
+              class="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-obsidian text-white placeholder-zinc-500 border border-white/15 focus:border-champagne focus:outline-none text-sm"
+            />
+          </div>
         </div>
+
+        <div id="editAutoCalcHint" class="text-xs text-champagneLight bg-champagne/10 border border-champagne/25 rounded-xl px-3.5 py-2"></div>
 
         <div>
           <label for="editPlusOneName" class="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1">Begleitung Bezeichnung / Name</label>
@@ -477,9 +515,19 @@
           />
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
-          <button type="button" data-close-modal="editPlusNoteModal" class="min-h-[46px] px-4 py-2 rounded-2xl bg-white/5 hover:bg-white/10 text-zinc-300 text-xs sm:text-sm font-bold">Abbrechen</button>
-          <button type="submit" class="min-h-[46px] px-5 py-2 rounded-2xl bg-gradient-to-r from-champagne to-champagneLight text-obsidian text-xs sm:text-sm font-extrabold">Änderungen speichern</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <button
+            id="deleteGuestFromModalBtn"
+            type="button"
+            class="min-h-[46px] px-4 py-2 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/35 text-xs sm:text-sm font-bold"
+          >
+            Gast entfernen
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-close-modal="editPlusNoteModal" class="min-h-[46px] px-4 py-2 rounded-2xl bg-white/5 hover:bg-white/10 text-zinc-300 text-xs sm:text-sm font-bold">Abbrechen</button>
+            <button type="submit" class="min-h-[46px] px-5 py-2 rounded-2xl bg-gradient-to-r from-champagne to-champagneLight text-obsidian text-xs sm:text-sm font-extrabold">Änderungen speichern</button>
+          </div>
         </div>
       </form>
     </div>
@@ -493,7 +541,7 @@
         <button type="button" data-close-modal="paymentMethodModal" class="min-h-[40px] px-3 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 text-xs font-bold">Schließen</button>
       </div>
 
-      <p id="paymentMethodGuestInfo" class="text-sm text-zinc-300"></p>
+      <p id="paymentMethodGuestInfo" class="text-sm font-semibold text-champagneLight"></p>
 
       <div class="grid grid-cols-1 gap-2.5">
         <button type="button" data-payment-choice="Bar" class="payment-choice-btn min-h-[50px] px-4 py-3 rounded-2xl bg-obsidianElevated hover:bg-champagne/15 text-white border border-champagne/30 font-bold text-sm text-left flex items-center justify-between">
@@ -1055,6 +1103,8 @@
       openStaffBtn: document.getElementById('openStaffBtn'),
       quickManageStaffBtn: document.getElementById('quickManageStaffBtn'),
       exportCsvBtn: document.getElementById('exportCsvBtn'),
+      importCsvBtn: document.getElementById('importCsvBtn'),
+      csvFileInput: document.getElementById('csvFileInput'),
       openResetModalBtn: document.getElementById('openResetModalBtn'),
       kpiPaidRevenue: document.getElementById('kpiPaidRevenue'),
       kpiOpenRevenue: document.getElementById('kpiOpenRevenue'),
@@ -1065,6 +1115,7 @@
       kpiInvitedCount: document.getElementById('kpiInvitedCount'),
       kpiRosterBreakdown: document.getElementById('kpiRosterBreakdown'),
       searchGuestInput: document.getElementById('searchGuestInput'),
+      clearSearchBtn: document.getElementById('clearSearchBtn'),
       clearFiltersBtn: document.getElementById('clearFiltersBtn'),
       resetEmptyFilterBtn: document.getElementById('resetEmptyFilterBtn'),
       alphabetBar: document.getElementById('alphabetBar'),
@@ -1091,8 +1142,11 @@
       editGuestPaymentMethod: document.getElementById('editGuestPaymentMethod'),
       editCompanionsCount: document.getElementById('editCompanionsCount'),
       editCompanionsPresent: document.getElementById('editCompanionsPresent'),
+      editCustomTotal: document.getElementById('editCustomTotal'),
+      editAutoCalcHint: document.getElementById('editAutoCalcHint'),
       editPlusOneName: document.getElementById('editPlusOneName'),
       editGuestNote: document.getElementById('editGuestNote'),
+      deleteGuestFromModalBtn: document.getElementById('deleteGuestFromModalBtn'),
       paymentMethodModal: document.getElementById('paymentMethodModal'),
       paymentMethodTitle: document.getElementById('paymentMethodTitle'),
       paymentMethodGuestInfo: document.getElementById('paymentMethodGuestInfo'),
@@ -1403,7 +1457,6 @@
         state.staff = Array.isArray(cloudData.staff) ? normalizeStaff(cloudData.staff) : [];
         saveLocalBackup();
       } else {
-        // Cloud ist noch leer: vorhandenen lokalen iPad-Stand (oder Startliste) einmalig hochladen
         const snapshot = getLocalSnapshot();
         state.guests = snapshot.guests;
         state.staff = snapshot.staff;
@@ -1562,7 +1615,7 @@
         class="min-h-[38px] px-2.5 py-1 rounded-xl text-xs font-bold border transition ${
           state.letter === ''
             ? 'bg-champagne text-obsidian border-champagne'
-            : 'bg-obsidian text-zinc-300 border-white/10 hover:border-champagne/40'
+            : 'bg-obsidian text-zinc-200 border-white/10 hover:border-champagne/40'
         }"
       >A–Z</button>`;
 
@@ -1577,7 +1630,7 @@
               ? 'bg-champagne text-obsidian border-champagne'
               : (hasGuests
                   ? 'bg-obsidian text-zinc-200 border-white/10 hover:border-champagne/40'
-                  : 'bg-obsidian/50 text-zinc-600 border-white/5')
+                  : 'bg-obsidian/50 text-zinc-500 border-white/5')
           }"
         >${ch}</button>`;
       }).join('');
@@ -1607,9 +1660,13 @@
           : 'filter-chip min-h-[48px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold border transition bg-obsidian text-zinc-300 border-white/10 hover:border-champagne/40 hover:text-white';
       });
 
+      const hasSearch = state.search.trim().length > 0;
+      el.clearSearchBtn.classList.toggle('hidden', !hasSearch);
+      el.clearSearchBtn.classList.toggle('inline-flex', hasSearch);
+
       const parts = [];
       if (state.letter) parts.push(`Buchstabe „${state.letter}“`);
-      if (state.search.trim()) parts.push(`Suche „${state.search.trim()}“`);
+      if (hasSearch) parts.push(`Suche „${state.search.trim()}“`);
       if (state.filter !== 'all') {
         const names = { open: 'Offen', paid: 'Bezahlt', invited: 'Eingeladen' };
         parts.push(`Rubrik: ${names[state.filter] || state.filter}`);
@@ -1672,11 +1729,11 @@
         const calcLabel = invited
           ? `Eingeladen · 0 € (${persons} ${persons === 1 ? 'Gast' : 'Gäste'})`
           : (comps > 0
-              ? `${persons} Gäste gesamt · ${formatEur(total)}`
-              : `${rate} € p.P. = ${formatEur(total)} (1 Gast)`);
+              ? `${persons} Personen · ${formatEur(total)}`
+              : `${rate} € p.P. = ${formatEur(total)} (1 Person)`);
 
         const paidStatusBox = invited
-          ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-champagne/20 text-champagneLight border border-champagne/50">EINGELADEN · 0 €</span>`
+          ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50">EINGELADEN · 0 €</span>`
           : (g.paid
               ? `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50">BEZAHLT: ${formatEur(total)}</span>`
               : `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/50">OFFEN: ${formatEur(total)}</span>`);
@@ -1691,43 +1748,33 @@
           : '';
 
         const ticketBadge = invited
-          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-champagne/10 text-champagne border border-champagne/30">Eingeladen (0 €)</span>`
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-200 border border-emerald-400/30">Eingeladen (0 €)</span>`
           : (rate === 59
               ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-champagne/15 text-champagne border border-champagne/35">59 € p.P. · Abendkasse</span>`
               : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-white/5 text-zinc-200 border border-white/15">39 € p.P. · Liste</span>`);
 
-        const companionLine = comps > 0
-          ? `<div class="text-xs sm:text-sm font-semibold text-bandPinkSoft">+${comps} Begleitung${comps > 1 ? 'en' : ''}${g.plusOneName && !g.plusOneName.startsWith('+') ? ` (${escapeHtml(g.plusOneName)})` : ''} · <button type="button" data-action="cycle-companion-present" data-id="${g.id}" class="px-2 py-0.5 rounded-full text-[11px] font-bold transition ${compsPresent === comps ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/35' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35'}">${compsPresent === comps ? `+${comps} dabei (${bands} Bänder)` : `${compsPresent}/${comps} dabei (${bands} Bänder)`}</button> · <span class="text-zinc-200">${escapeHtml(calcLabel)}</span></div>`
-          : `<div class="text-xs sm:text-sm text-zinc-300"><span class="text-zinc-200 font-medium">${escapeHtml(calcLabel)}</span></div>`;
+        const companionControls = comps > 0
+          ? `<div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-bandPinkSoft">
+              <span>+${comps} Begleitung${comps > 1 ? 'en' : ''}${g.plusOneName && !g.plusOneName.startsWith('+') ? ` (${escapeHtml(g.plusOneName)})` : ''}</span>
+              <span class="inline-flex items-center gap-1 rounded-full bg-obsidianElevated border border-white/15 px-1.5 py-0.5 text-xs">
+                <button type="button" data-action="dec-companion-present" data-id="${g.id}" aria-label="Anwesende Begleitung reduzieren" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-white font-extrabold flex items-center justify-center">−</button>
+                <span class="px-1.5 font-bold ${compsPresent === comps ? 'text-emerald-200' : 'text-amber-200'}">${compsPresent}/${comps} dabei (${bands} Bänder)</span>
+                <button type="button" data-action="inc-companion-present" data-id="${g.id}" aria-label="Anwesende Begleitung erhöhen" class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-white font-extrabold flex items-center justify-center">+</button>
+              </span>
+              <span class="text-zinc-200 font-medium">· ${escapeHtml(calcLabel)}</span>
+            </div>`
+          : `<div class="text-xs sm:text-sm text-zinc-200 font-medium">${escapeHtml(calcLabel)}</div>`;
 
         const checkStatusLine = g.checkedIn
           ? `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-bandPinkSoft"><span class="w-2.5 h-2.5 rounded-full bg-bandPink"></span>Eingecheckt · ${bands}× Pinkes Band (${escapeHtml(g.checkInTime || '')})</span>`
-          : `<span class="text-xs text-zinc-400">Noch nicht eingecheckt · ${bands}× Pinkes Band bereit</span>`;
-
-        const plusToggleBtn = comps > 0
-          ? `<button
-              type="button"
-              data-action="cycle-companion-present"
-              data-id="${g.id}"
-              class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${
-                compsPresent === comps
-                  ? 'bg-bandPink/15 hover:bg-bandPink/25 text-bandPinkSoft border-bandPink/45'
-                  : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-400/45'
-              }"
-            >
-              ${compsPresent === comps ? `+${comps} dabei` : `${compsPresent}/${comps} dabei · +1 offen`}
-            </button>`
-          : '';
+          : `<span class="text-xs text-zinc-300">Noch nicht eingecheckt · ${bands}× Pinkes Band bereit</span>`;
 
         const paymentCycleBtn = invited
-          ? `<button
-              type="button"
-              data-action="cycle-status"
-              data-id="${g.id}"
-              class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border transition bg-champagne/15 hover:bg-champagne/25 text-champagneLight border-champagne/45"
+          ? `<span
+              class="min-h-[46px] px-3.5 py-2 rounded-2xl text-xs font-bold border inline-flex items-center bg-emerald-500/15 text-emerald-200 border-emerald-400/45 select-none"
             >
-              Eingeladen &rarr; Offen
-            </button>`
+              Eingeladen ✓
+            </span>`
           : `<button
               type="button"
               data-action="toggle-paid"
@@ -1746,7 +1793,7 @@
               type="button"
               data-action="set-invited"
               data-id="${g.id}"
-              class="min-h-[46px] px-3 py-2 rounded-2xl text-xs font-bold border transition bg-obsidianElevated hover:bg-champagne/15 text-champagne border-champagne/35"
+              class="min-h-[46px] px-3 py-2 rounded-2xl text-xs font-bold border transition bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border-emerald-400/45"
             >
               Eingeladen
             </button>`
@@ -1784,38 +1831,28 @@
                 ${ticketBadge}
               </div>
 
-              ${companionLine}
+              ${companionControls}
 
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-300 pt-0.5">
                 ${checkStatusLine}
-                ${g.note ? `<span class="text-zinc-400">· Notiz: <strong class="text-zinc-200 font-medium">${highlightText(g.note, query)}</strong></span>` : ''}
+                ${g.note ? `<span class="text-zinc-300">· Notiz: <strong class="text-white font-medium">${highlightText(g.note, query)}</strong></span>` : ''}
               </div>
             </div>
 
             <div class="lg:col-span-5 flex flex-wrap lg:justify-end items-center gap-2">
               ${paymentCycleBtn}
               ${setInvitedBtn}
-              ${plusToggleBtn}
 
               <button
                 type="button"
                 data-action="edit-plus-note"
                 data-id="${g.id}"
-                class="min-h-[46px] px-3.5 py-2 rounded-2xl bg-obsidianElevated hover:bg-white/10 text-zinc-200 border border-white/10 text-xs font-bold transition"
+                class="min-h-[46px] px-3.5 py-2 rounded-2xl bg-obsidianElevated hover:bg-white/10 text-zinc-100 border border-white/15 text-xs font-bold transition"
               >
-                +1 &amp; Notiz
+                Bearbeiten
               </button>
 
               ${checkBtnHtml}
-
-              <button
-                type="button"
-                data-action="remove-guest"
-                data-id="${g.id}"
-                class="min-h-[46px] px-3 py-2 rounded-2xl bg-obsidianElevated hover:bg-rose-500/15 text-zinc-400 hover:text-rose-200 border border-white/10 hover:border-rose-400/35 text-xs font-semibold transition"
-              >
-                Entfernen
-              </button>
             </div>
           </article>
         `;
@@ -1824,7 +1861,7 @@
 
     function renderStaffPreview() {
       if (!state.staff || state.staff.length === 0) {
-        el.staffPreviewList.innerHTML = '<span class="text-xs text-zinc-400">Noch keine Mitarbeiter eingetragen. Tippe auf „Mitarbeiter“ oder „Team verwalten“, um das Abend-Team zu erfassen.</span>';
+        el.staffPreviewList.innerHTML = '<span class="text-xs text-zinc-300">Noch keine Mitarbeiter eingetragen. Tippe auf „Mitarbeiter“ oder „Team verwalten“, um das Abend-Team zu erfassen.</span>';
         return;
       }
       el.staffPreviewList.innerHTML = state.staff.map((m) => `
@@ -1837,7 +1874,7 @@
 
     function renderStaffModal() {
       if (!state.staff || state.staff.length === 0) {
-        el.staffModalList.innerHTML = '<div class="text-xs text-zinc-400 py-3">Noch keine Mitarbeiter hinterlegt. Trage oben Namen und Position ein.</div>';
+        el.staffModalList.innerHTML = '<div class="text-xs text-zinc-300 py-3">Noch keine Mitarbeiter hinterlegt. Trage oben Namen und Position ein.</div>';
         return;
       }
       el.staffModalList.innerHTML = state.staff.map((m) => `
@@ -1887,20 +1924,20 @@
         const persons = getHeadcount(g);
         const bands = getBandsCount(g);
         const statusTag = invited
-          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-champagne/20 text-champagneLight border border-champagne/45">EINGELADEN (0 €)</span>`
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/45">EINGELADEN (0 €)</span>`
           : (g.paid
               ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">BEZAHLT (${formatEur(total)} · ${escapeHtml(g.paymentMethod || 'Überweisung')})</span>`
               : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/40">OFFEN (${formatEur(total)})</span>`);
 
         const checkTag = g.checkedIn
           ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-bandPink/20 text-bandPinkSoft border border-bandPink/50">CHECK-IN · ${bands} BÄNDER</span>`
-          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/5 text-zinc-400 border border-white/10">OFFEN</span>`;
+          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/5 text-zinc-300 border border-white/10">OFFEN</span>`;
 
         return `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-2xl bg-obsidian border border-white/10">
             <div class="space-y-1">
-              <div class="text-sm font-bold text-white">${index + 1}. ${escapeHtml(g.name)} <span class="text-xs font-normal text-zinc-400">(${persons} ${persons === 1 ? 'Person' : 'Personen'})</span></div>
-              ${g.note ? `<div class="text-xs text-zinc-400">${escapeHtml(g.note)}</div>` : ''}
+              <div class="text-sm font-bold text-white">${index + 1}. ${escapeHtml(g.name)} <span class="text-xs font-normal text-zinc-300">(${persons} ${persons === 1 ? 'Person' : 'Personen'})</span></div>
+              ${g.note ? `<div class="text-xs text-zinc-300">${escapeHtml(g.note)}</div>` : ''}
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               ${statusTag}
@@ -1915,19 +1952,19 @@
       const t = computeTotals();
       const staffHtml = state.staff.length > 0
         ? state.staff.map((m) => `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white/5 text-zinc-200 border border-white/10">${escapeHtml(m.name)}${m.role ? ` (${escapeHtml(m.role)})` : ''}</span>`).join(' ')
-        : '<span class="text-xs text-zinc-400">Keine Mitarbeiter eingetragen</span>';
+        : '<span class="text-xs text-zinc-300">Keine Mitarbeiter eingetragen</span>';
 
       el.closingSummaryContent.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="rounded-2xl bg-obsidian border border-champagne/30 p-4 space-y-1.5">
-            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Einnahmen (Bezahlt)</div>
+            <div class="text-xs uppercase tracking-wider text-zinc-300 font-bold">Einnahmen (Bezahlt)</div>
             <div class="text-2xl font-extrabold text-champagne">${formatEur(t.paidTotal)}</div>
             <div class="text-xs text-zinc-300">39 € Liste: <strong class="text-white">${formatEur(t.paid39)}</strong> · 59 € Abendkasse: <strong class="text-white">${formatEur(t.paid59)}</strong></div>
             <div class="text-xs text-zinc-300">Noch offen: <strong class="text-amber-200">${formatEur(t.openTotal)}</strong></div>
           </div>
 
           <div class="rounded-2xl bg-obsidian border border-champagne/30 p-4 space-y-1.5">
-            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Zahlungsarten</div>
+            <div class="text-xs uppercase tracking-wider text-zinc-300 font-bold">Zahlungsarten</div>
             <div class="text-xs sm:text-sm text-zinc-200 space-y-1 pt-1">
               <div class="flex justify-between"><span>Bar in der Kasse:</span><strong class="text-white">${formatEur(t.cashTotal)}</strong></div>
               <div class="flex justify-between"><span>Karte / EC:</span><strong class="text-white">${formatEur(t.cardTotal)}</strong></div>
@@ -1938,20 +1975,20 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="rounded-2xl bg-obsidian border border-bandPink/35 p-4 space-y-1">
-            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Check-ins &amp; Pinke Bänder</div>
+            <div class="text-xs uppercase tracking-wider text-zinc-300 font-bold">Check-ins &amp; Pinke Bänder</div>
             <div class="text-2xl font-extrabold text-bandPinkSoft">${t.totalBands} Pinke Bänder</div>
             <div class="text-xs text-zinc-300">${t.checkedEntries} Einträge eingecheckt · ${t.totalPersons} Personen gesamt</div>
           </div>
 
           <div class="rounded-2xl bg-obsidian border border-white/10 p-4 space-y-1">
-            <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Eingeladene Gäste</div>
+            <div class="text-xs uppercase tracking-wider text-zinc-300 font-bold">Eingeladene Gäste</div>
             <div class="text-2xl font-extrabold text-champagneLight">${t.invitedEntries} Einträge (0 €)</div>
             <div class="text-xs text-zinc-300">${t.invitedPersons} eingeladene Personen</div>
           </div>
         </div>
 
         <div class="rounded-2xl bg-obsidian border border-white/10 p-4 space-y-2">
-          <div class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Abend-Team</div>
+          <div class="text-xs uppercase tracking-wider text-zinc-300 font-bold">Abend-Team</div>
           <div class="flex flex-wrap gap-1.5">${staffHtml}</div>
         </div>
       `;
@@ -1984,6 +2021,25 @@
       });
     }
 
+    function updateEditAutoCalcHint() {
+      if (!el.editAutoCalcHint) return;
+      const isInvited = el.editGuestStatus.value === 'invited';
+      const comps = Math.max(0, Math.min(20, parseInt(el.editCompanionsCount.value, 10) || 0));
+      const persons = 1 + comps;
+      const rate = isInvited ? 0 : (parseInt(el.editGuestRate.value, 10) === 59 ? 59 : 39);
+      const autoTotal = isInvited ? 0 : rate * persons;
+      const customVal = parseFloat(String(el.editCustomTotal.value || '').replace(',', '.'));
+      const hasCustom = !isInvited && el.editCustomTotal.value.trim() !== '' && Number.isFinite(customVal) && customVal >= 0;
+
+      if (isInvited) {
+        el.editAutoCalcHint.textContent = `Eingeladen (${persons} ${persons === 1 ? 'Person' : 'Personen'}) · Betrag: 0,00 €`;
+      } else if (hasCustom) {
+        el.editAutoCalcHint.textContent = `Manueller Sonderbetrag aktiv: ${formatEur(customVal)} (Standard-Berechnung wäre ${formatEur(autoTotal)} für ${persons} ${persons === 1 ? 'Person' : 'Personen'})`;
+      } else {
+        el.editAutoCalcHint.textContent = `Automatische Berechnung: ${persons} ${persons === 1 ? 'Person' : 'Personen'} × ${formatEur(rate)} = ${formatEur(autoTotal)}`;
+      }
+    }
+
     function openEditGuestModal(guestId) {
       const guest = state.guests.find((g) => g.id === guestId);
       if (!guest) return;
@@ -1998,9 +2054,13 @@
       el.editGuestPaymentMethod.value = PAYMENT_METHODS.includes(guest.paymentMethod) ? guest.paymentMethod : 'Überweisung';
       el.editCompanionsCount.value = String(comps);
       el.editCompanionsPresent.value = String(compsPresent);
+      el.editCustomTotal.value = (!invited && typeof guest.customTotal === 'number' && Number.isFinite(guest.customTotal))
+        ? String(guest.customTotal)
+        : '';
       el.editPlusOneName.value = guest.plusOneName || '';
       el.editGuestNote.value = guest.note || '';
 
+      updateEditAutoCalcHint();
       openModal(el.editPlusNoteModal);
     }
 
@@ -2084,7 +2144,144 @@
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      notify('CSV-Export gestartet');
+      notify('CSV-Export gestartet · Bei Safari ggf. „Laden“ tippen');
+    }
+
+    function parseCsvRows(text) {
+      const clean = String(text || '').replace(/^\uFEFF/, '');
+      const firstLine = clean.split(/\r?\n/)[0] || '';
+      const delimiter = firstLine.includes(';') ? ';' : ',';
+      const rows = [];
+      let currentRow = [];
+      let currentVal = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i += 1) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            currentVal += '"';
+            i += 1;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            currentVal += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === delimiter) {
+          currentRow.push(currentVal.trim());
+          currentVal = '';
+        } else if (ch === '\r' && next === '\n') {
+          currentRow.push(currentVal.trim());
+          rows.push(currentRow);
+          currentRow = [];
+          currentVal = '';
+          i += 1;
+        } else if (ch === '\n' || ch === '\r') {
+          currentRow.push(currentVal.trim());
+          rows.push(currentRow);
+          currentRow = [];
+          currentVal = '';
+        } else {
+          currentVal += ch;
+        }
+      }
+
+      if (currentVal.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentVal.trim());
+        rows.push(currentRow);
+      }
+
+      return rows.filter((r) => r.some((cell) => cell !== ''));
+    }
+
+    function importCsvText(csvText) {
+      const rows = parseCsvRows(csvText);
+      if (rows.length === 0) {
+        notify('CSV-Datei ist leer');
+        return;
+      }
+
+      const firstCell = (rows[0][0] || '').toLowerCase();
+      const hasHeader = firstCell === 'name' || firstCell === 'gast' || firstCell.includes('name');
+      const dataRows = hasHeader ? rows.slice(1) : rows;
+
+      const importedGuests = [];
+
+      dataRows.forEach((cols, idx) => {
+        const name = (cols[0] || '').trim();
+        if (!name) return;
+
+        const companions = Math.max(0, Math.min(20, parseInt(cols[1], 10) || 0));
+        const rawPresent = parseInt(cols[2], 10);
+        const companionsPresent = Number.isFinite(rawPresent)
+          ? Math.max(0, Math.min(companions, rawPresent))
+          : companions;
+        const plusOneName = (cols[3] || '').trim();
+
+        const rawRate = parseFloat(String(cols[5] || '').replace(',', '.'));
+        const totalStr = String(cols[6] || '').replace('€', '').replace(',', '.').trim();
+        const totalNum = parseFloat(totalStr);
+
+        const statusRaw = (cols[7] || '').trim().toUpperCase();
+        const invited = statusRaw.includes('EINGELADEN') || rawRate === 0;
+        const paid = !invited && (statusRaw.includes('BEZAHLT') || statusRaw === 'PAID' || statusRaw === 'JA');
+
+        const methodRaw = (cols[8] || '').trim();
+        const paymentMethod = PAYMENT_METHODS.includes(methodRaw) ? methodRaw : 'Überweisung';
+
+        const checkedRaw = (cols[9] || '').trim().toLowerCase();
+        const checkedIn = checkedRaw === 'ja' || checkedRaw === 'yes' || checkedRaw === 'true' || checkedRaw === '1';
+
+        const checkInTime = (cols[11] || '').trim() || (checkedIn ? formatCurrentTime() : null);
+        const note = (cols[12] || '').trim();
+
+        const rate = invited ? 0 : (rawRate === 59 ? 59 : 39);
+        const headcount = 1 + companions;
+        const expectedTotal = rate * headcount;
+        const customTotal = (!invited && Number.isFinite(totalNum) && Math.abs(totalNum - expectedTotal) > 0.01)
+          ? totalNum
+          : null;
+
+        importedGuests.push(normalizeGuest({
+          id: `guest-csv-${Date.now()}-${idx}`,
+          name,
+          pricePerPerson: rate,
+          customTotal,
+          status: invited ? 'invited' : (paid ? 'paid' : 'open'),
+          paid,
+          invited,
+          paymentMethod,
+          checkedIn,
+          checkInTime,
+          companions,
+          companionsPresent,
+          plusOneName,
+          note
+        }, idx));
+      });
+
+      if (importedGuests.length === 0) {
+        notify('Keine gültigen Gäste in der CSV-Datei gefunden');
+        return;
+      }
+
+      openConfirmModal(
+        'CSV-Gästeliste importieren',
+        `${importedGuests.length} Einträge aus der CSV-Datei laden und auf allen Geräten live synchronisieren? Die aktuelle Gästeliste wird dabei durch die importierte Liste ersetzt.`,
+        () => {
+          state.guests = importedGuests;
+          state.filter = 'all';
+          state.letter = '';
+          state.search = '';
+          el.searchGuestInput.value = '';
+          renderAll();
+          notify(`${importedGuests.length} Gäste importiert & live synchronisiert`);
+        }
+      );
     }
 
     function bindEvents() {
@@ -2119,6 +2316,13 @@
       el.searchGuestInput.addEventListener('input', (e) => {
         state.search = e.target.value || '';
         renderGuestCards();
+      });
+
+      el.clearSearchBtn.addEventListener('click', () => {
+        state.search = '';
+        el.searchGuestInput.value = '';
+        renderGuestCards();
+        el.searchGuestInput.focus();
       });
 
       el.alphabetBar.addEventListener('click', (e) => {
@@ -2176,34 +2380,24 @@
           guest.customTotal = null;
           renderAll();
           notify(`${guest.name} als EINGELADEN (0 €) markiert`);
-        } else if (action === 'cycle-status') {
-          guest.status = 'open';
-          guest.invited = false;
-          guest.paid = false;
-          if (!guest.pricePerPerson) guest.pricePerPerson = 39;
-          renderAll();
-          notify(`${guest.name}: von Eingeladen auf OFFEN gewechselt`);
         } else if (action === 'change-payment-method') {
           openPaymentMethodModal(guest.id);
-        } else if (action === 'cycle-companion-present') {
+        } else if (action === 'inc-companion-present') {
           const totalComps = getCompanionsCount(guest);
           if (totalComps <= 0) return;
           const current = getCompanionsPresentCount(guest);
-          guest.companionsPresent = current >= totalComps ? 0 : current + 1;
+          guest.companionsPresent = Math.min(totalComps, current + 1);
+          renderAll();
+          notify(`${guest.name}: ${guest.companionsPresent}/${totalComps} Begleitungen dabei (${getBandsCount(guest)} Bänder)`);
+        } else if (action === 'dec-companion-present') {
+          const totalComps = getCompanionsCount(guest);
+          if (totalComps <= 0) return;
+          const current = getCompanionsPresentCount(guest);
+          guest.companionsPresent = Math.max(0, current - 1);
           renderAll();
           notify(`${guest.name}: ${guest.companionsPresent}/${totalComps} Begleitungen dabei (${getBandsCount(guest)} Bänder)`);
         } else if (action === 'edit-plus-note') {
           openEditGuestModal(guest.id);
-        } else if (action === 'remove-guest') {
-          openConfirmModal(
-            'Gast entfernen',
-            `Möchtest du „${guest.name}“ wirklich aus der aktuellen Gästeliste entfernen?`,
-            () => {
-              state.guests = state.guests.filter((item) => item.id !== guest.id);
-              renderAll();
-              notify(`${guest.name} entfernt`);
-            }
-          );
         }
       });
 
@@ -2259,6 +2453,20 @@
         notify(`${newGuest.name} hinzugefügt`);
       });
 
+      [el.editGuestStatus, el.editGuestRate, el.editCompanionsCount, el.editCustomTotal].forEach((input) => {
+        input.addEventListener('input', () => {
+          if (input === el.editCompanionsCount) {
+            const maxComps = Math.max(0, Math.min(20, parseInt(el.editCompanionsCount.value, 10) || 0));
+            const curPresent = Math.max(0, parseInt(el.editCompanionsPresent.value, 10) || 0);
+            if (curPresent > maxComps) {
+              el.editCompanionsPresent.value = String(maxComps);
+            }
+          }
+          updateEditAutoCalcHint();
+        });
+        input.addEventListener('change', updateEditAutoCalcHint);
+      });
+
       el.editPlusNoteForm.addEventListener('submit', (e) => {
         e.preventDefault();
         if (!state.editingGuestId) return;
@@ -2272,11 +2480,15 @@
         const companionsPresent = Math.max(0, Math.min(companions, parseInt(el.editCompanionsPresent.value, 10) || 0));
         const rate = invited ? 0 : (parseInt(el.editGuestRate.value, 10) === 59 ? 59 : 39);
 
+        const customRaw = el.editCustomTotal.value.trim();
+        const parsedCustom = customRaw !== '' ? parseFloat(customRaw.replace(',', '.')) : NaN;
+        const hasValidCustom = !invited && Number.isFinite(parsedCustom) && parsedCustom >= 0;
+
         guest.status = invited ? 'invited' : (paid ? 'paid' : 'open');
         guest.invited = invited;
         guest.paid = paid;
         guest.pricePerPerson = rate;
-        if (invited) guest.customTotal = null;
+        guest.customTotal = hasValidCustom ? parsedCustom : null;
         guest.paymentMethod = PAYMENT_METHODS.includes(el.editGuestPaymentMethod.value)
           ? el.editGuestPaymentMethod.value
           : 'Überweisung';
@@ -2288,7 +2500,25 @@
 
         closeModal(el.editPlusNoteModal);
         renderAll();
-        notify(`${guest.name} aktualisiert`);
+        notify(`${guest.name} aktualisiert · ${formatEur(getEntryTotal(guest))}`);
+      });
+
+      el.deleteGuestFromModalBtn.addEventListener('click', () => {
+        if (!state.editingGuestId) return;
+        const guest = state.guests.find((g) => g.id === state.editingGuestId);
+        if (!guest) return;
+        const targetId = guest.id;
+        const targetName = guest.name;
+        closeModal(el.editPlusNoteModal);
+        openConfirmModal(
+          'Gast entfernen',
+          `Möchtest du „${targetName}“ wirklich auf allen Geräten aus der Gästeliste entfernen?`,
+          () => {
+            state.guests = state.guests.filter((item) => item.id !== targetId);
+            renderAll();
+            notify(`${targetName} entfernt`);
+          }
+        );
       });
 
       document.querySelectorAll('.payment-choice-btn').forEach((btn) => {
@@ -2386,6 +2616,24 @@
       });
 
       el.exportCsvBtn.addEventListener('click', exportCsv);
+
+      el.importCsvBtn.addEventListener('click', () => {
+        el.csvFileInput.value = '';
+        el.csvFileInput.click();
+      });
+
+      el.csvFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          importCsvText(ev.target && ev.target.result ? String(ev.target.result) : '');
+        };
+        reader.onerror = () => {
+          notify('CSV-Datei konnte nicht gelesen werden');
+        };
+        reader.readAsText(file, 'utf-8');
+      });
 
       el.openResetModalBtn.addEventListener('click', () => {
         openConfirmModal(
